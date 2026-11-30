@@ -37,7 +37,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
   bool _isPickingFile = false;
   bool _isSaving = false;
   bool _publishImmediately = true;
-  SongSichtbarkeit _visibility = SongSichtbarkeit.friends;
+  SongVisibility _visibility = SongVisibility.friends;
 
   @override
   void dispose() {
@@ -122,7 +122,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
     }
   }
 
-  void _createVorschau() {
+  void _createPreview() {
     FocusScope.of(context).unfocus();
 
     try {
@@ -391,7 +391,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
                                   _isSaving ||
                                   _isPickingFile
                               ? null
-                              : _createVorschau,
+                              : _createPreview,
                           icon: const Icon(Icons.preview_outlined),
                           label: const Text('Vorschau'),
                         ),
@@ -442,7 +442,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<SongSichtbarkeit>(
+                      DropdownButtonFormField<SongVisibility>(
                         value: _visibility,
                         isExpanded: true,
                         decoration: const InputDecoration(
@@ -451,15 +451,15 @@ class _SongImportScreenState extends State<SongImportScreen> {
                         ),
                         items: const [
                           DropdownMenuItem(
-                            value: SongSichtbarkeit.friends,
+                            value: SongVisibility.friends,
                             child: Text('Freunde'),
                           ),
                           DropdownMenuItem(
-                            value: SongSichtbarkeit.public,
+                            value: SongVisibility.public,
                             child: Text('Alle'),
                           ),
                           DropdownMenuItem(
-                            value: SongSichtbarkeit.private,
+                            value: SongVisibility.private,
                             child: Text('Privat (nur für Admins)'),
                           ),
                         ],

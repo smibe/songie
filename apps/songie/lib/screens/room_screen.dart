@@ -10,8 +10,8 @@ import '../data/songie_room.dart';
 import '../settings/songie_settings.dart';
 import 'song_screen.dart';
 
-class RaumScreen extends StatefulWidget {
-  const RaumScreen({
+class RoomScreen extends StatefulWidget {
+  const RoomScreen({
     required this.roomCode,
     required this.roomRepository,
     required this.songRepository,
@@ -23,7 +23,7 @@ class RaumScreen extends StatefulWidget {
   });
 
   final String roomCode;
-  final FirestoreRaumRepository roomRepository;
+  final FirestoreRoomRepository roomRepository;
   final SongRepository songRepository;
   final SongieSettings settings;
   final String uid;
@@ -31,22 +31,22 @@ class RaumScreen extends StatefulWidget {
   final String email;
 
   @override
-  State<RaumScreen> createState() => _RaumScreenState();
+  State<RoomScreen> createState() => _RoomScreenState();
 }
 
-class _RaumScreenState extends State<RaumScreen> {
-  late final Stream<SongieRaum?> _roomStream;
-  late final Stream<List<SongieRaumParticipant>> _participantsStream;
-  late final Stream<List<SongieRaumQueueEntry>> _queueStream;
+class _RoomScreenState extends State<RoomScreen> {
+  late final Stream<SongieRoom?> _roomStream;
+  late final Stream<List<SongieRoomParticipant>> _participantsStream;
+  late final Stream<List<SongieRoomQueueEntry>> _queueStream;
   late final Stream<List<SongieSong>> _songsStream;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    _roomStream = widget.roomRepository.watchRaum(widget.roomCode);
+    _roomStream = widget.roomRepository.watchRoom(widget.roomCode);
     _participantsStream =
-        widget.roomRepository.watchTeilnehmer(widget.roomCode);
+        widget.roomRepository.watchParticipants(widget.roomCode);
     _queueStream = widget.roomRepository.watchQueue(widget.roomCode);
     // All room participants can read published public and friend-circle songs.
     // Admin-only/private songs must never be suggested to a mixed group.
@@ -61,7 +61,7 @@ class _RaumScreenState extends State<RaumScreen> {
         queryParameters: {'room': roomCode},
       ).toString();
 
-  Future<void> _showInvitation(SongieRaum room) async {
+  Future<void> _showInvitation(SongieRoom room) async {
     final invitationUrl = _invitationUrl(room.id);
     await showDialog<void>(
       context: context,
@@ -200,7 +200,7 @@ class _RaumScreenState extends State<RaumScreen> {
     return selectedSong;
   }
 
-  Future<void> _selectSong(SongieRaum room, List<SongieSong> songs) async {
+  Future<void> _selectSong(SongieRoom room, List<SongieSong> songs) async {
     if (!room.isOwner(widget.uid) || _busy) return;
     final selectedSong = await _pickSong(songs, 'Lied auswählen');
     if (selectedSong == null || !mounted) return;
@@ -246,10 +246,10 @@ class _RaumScreenState extends State<RaumScreen> {
     }
   }
 
-  Widget _buildQueue(SongieRaum room, List<SongieSong> songs) {
+  Widget _buildQueue(SongieRoom room, List<SongieSong> songs) {
     final songsById = {for (final song in songs) song.id: song};
     final isOwner = room.isOwner(widget.uid);
-    return StreamBuilder<List<SongieRaumQueueEntry>>(
+    return StreamBuilder<List<SongieRoomQueueEntry>>(
       stream: _queueStream,
       builder: (context, snapshot) {
         final entries = snapshot.data;
@@ -394,7 +394,7 @@ class _RaumScreenState extends State<RaumScreen> {
   }
 
   Future<void> _openSuggestedSong(
-    SongieRaum room,
+    SongieRoom room,
     List<SongieSong> songs,
   ) async {
     final songId = room.currentSongId;
@@ -417,7 +417,7 @@ class _RaumScreenState extends State<RaumScreen> {
 
     setState(() => _busy = true);
     try {
-      await widget.roomRepository.markSongGeöffnet(
+      await widget.roomRepository.markSongOpened(
         roomCode: room.id,
         uid: widget.uid,
         songId: songId,
@@ -438,7 +438,7 @@ class _RaumScreenState extends State<RaumScreen> {
     }
   }
 
-  Future<void> _leaveRaum(SongieRaum room) async {
+  Future<void> _leaveRoom(SongieRoom room) async {
     if (room.isOwner(widget.uid)) {
       _showError('Als Raumbesitzer kannst du den Raum nicht verlassen. Schließe ihn stattdessen.');
       return;
@@ -453,7 +453,7 @@ class _RaumScreenState extends State<RaumScreen> {
 
     setState(() => _busy = true);
     try {
-      await widget.roomRepository.leaveRaum(room: room, uid: widget.uid);
+      await widget.roomRepository.leaveRoom(room: room, uid: widget.uid);
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
       _showError('Der Raum konnte nicht verlassen werden: $error');
@@ -462,7 +462,7 @@ class _RaumScreenState extends State<RaumScreen> {
     }
   }
 
-  Future<void> _closeRaum(SongieRaum room) async {
+  Future<void> _closeRoom(SongieRoom room) async {
     final confirmed = await _confirm(
       title: 'Raum schließen?',
       message:
@@ -473,7 +473,7 @@ class _RaumScreenState extends State<RaumScreen> {
 
     setState(() => _busy = true);
     try {
-      await widget.roomRepository.closeRaum(room, widget.uid);
+      await widget.roomRepository.closeRoom(room, widget.uid);
     } catch (error) {
       _showError('Der Raum konnte nicht geschlossen werden: $error');
     } finally {
@@ -514,7 +514,7 @@ class _RaumScreenState extends State<RaumScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<SongieRaum?>(
+    return StreamBuilder<SongieRoom?>(
       stream: _roomStream,
       builder: (context, roomSnapshot) {
         if (roomSnapshot.hasError) {
@@ -578,7 +578,7 @@ class _RaumScreenState extends State<RaumScreen> {
               const SizedBox(width: 4),
             ],
           ),
-          body: StreamBuilder<List<SongieRaumParticipant>>(
+          body: StreamBuilder<List<SongieRoomParticipant>>(
             stream: _participantsStream,
             builder: (context, participantSnapshot) {
               if (participantSnapshot.hasError) {
@@ -616,7 +616,7 @@ class _RaumScreenState extends State<RaumScreen> {
                   }
                   final openedCount = participants
                       .where(
-                        (participant) => participant.hasGeöffnet(
+                        (participant) => participant.hasOpened(
                           room.currentSongId,
                           room.selectedAt,
                         ),
@@ -789,7 +789,7 @@ class _RaumScreenState extends State<RaumScreen> {
                       if (_busy) const LinearProgressIndicator(),
                       if (room.isOwner(widget.uid))
                         OutlinedButton.icon(
-                          onPressed: _busy ? null : () => _closeRaum(room),
+                          onPressed: _busy ? null : () => _closeRoom(room),
                           icon: const Icon(Icons.stop_circle_outlined),
                           label: const Text('Raum für alle schließen'),
                           style: OutlinedButton.styleFrom(
@@ -799,7 +799,7 @@ class _RaumScreenState extends State<RaumScreen> {
                         )
                       else
                         OutlinedButton.icon(
-                          onPressed: _busy ? null : () => _leaveRaum(room),
+                          onPressed: _busy ? null : () => _leaveRoom(room),
                           icon: const Icon(Icons.exit_to_app),
                           label: const Text('Raum verlassen'),
                         ),
@@ -823,14 +823,14 @@ class _ParticipantTile extends StatelessWidget {
     required this.isOwner,
   });
 
-  final SongieRaumParticipant participant;
+  final SongieRoomParticipant participant;
   final String? currentSongId;
   final DateTime? selectedAt;
   final bool isOwner;
 
   @override
   Widget build(BuildContext context) {
-    final opened = participant.hasGeöffnet(currentSongId, selectedAt);
+    final opened = participant.hasOpened(currentSongId, selectedAt);
     final name = participant.displayName.trim().isEmpty
         ? participant.email
         : participant.displayName;
