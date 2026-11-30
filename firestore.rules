@@ -243,6 +243,55 @@ service cloud.firestore {
         || validRoomLeave();
       allow delete: if false;
 
+      match /queue/{songId} {
+        function roomIsActive() {
+          return get(roomPath(roomId)).data.status == 'active';
+        }
+
+        function validVote() {
+          let previous = resource.data.voterUids;
+          let next = request.resource.data.voterUids;
+          return request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['voterUids'])
+            && next is list
+            && (
+              (!previous.hasAny([request.auth.uid])
+                && next.hasAny([request.auth.uid])
+                && next.hasAll(previous)
+                && next.size() == previous.size() + 1)
+              || (previous.hasAny([request.auth.uid])
+                && !next.hasAny([request.auth.uid])
+                && previous.hasAll(next)
+                && next.size() == previous.size() - 1)
+            );
+        }
+
+        allow get, list: if isRoomParticipant(roomId);
+        allow create: if isRoomParticipant(roomId)
+          && roomIsActive()
+          && isGroupReadableSong(songId)
+          && request.resource.data.keys().hasAll([
+            'requestedByUid', 'requestedByName', 'requestedAt', 'position', 'voterUids'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'requestedByUid', 'requestedByName', 'requestedAt', 'position', 'voterUids'
+          ])
+          && request.resource.data.requestedByUid == request.auth.uid
+          && request.resource.data.requestedByName
+            == get(memberPath(request.auth.uid)).data.displayName
+          && request.resource.data.requestedAt == request.time
+          && request.resource.data.position == request.time
+          && request.resource.data.voterUids == [];
+        allow update: if isRoomParticipant(roomId)
+          && roomIsActive()
+          && (validVote()
+            || (isRoomOwner(roomId)
+              && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['position'])
+              && request.resource.data.position is timestamp));
+        allow delete: if isRoomOwner(roomId) && roomIsActive();
+      }
+
       match /participants/{participantUid} {
         function roomContainsParticipant(uid) {
           return getAfter(roomPath(roomId)).data.participantUids

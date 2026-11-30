@@ -10,8 +10,8 @@ import '../data/songie_room.dart';
 import '../settings/songie_settings.dart';
 import 'song_screen.dart';
 
-class RoomScreen extends StatefulWidget {
-  const RoomScreen({
+class RaumScreen extends StatefulWidget {
+  const RaumScreen({
     required this.roomCode,
     required this.roomRepository,
     required this.songRepository,
@@ -23,7 +23,7 @@ class RoomScreen extends StatefulWidget {
   });
 
   final String roomCode;
-  final FirestoreRoomRepository roomRepository;
+  final FirestoreRaumRepository roomRepository;
   final SongRepository songRepository;
   final SongieSettings settings;
   final String uid;
@@ -31,21 +31,23 @@ class RoomScreen extends StatefulWidget {
   final String email;
 
   @override
-  State<RoomScreen> createState() => _RoomScreenState();
+  State<RaumScreen> createState() => _RaumScreenState();
 }
 
-class _RoomScreenState extends State<RoomScreen> {
-  late final Stream<SongieRoom?> _roomStream;
-  late final Stream<List<SongieRoomParticipant>> _participantsStream;
+class _RaumScreenState extends State<RaumScreen> {
+  late final Stream<SongieRaum?> _roomStream;
+  late final Stream<List<SongieRaumParticipant>> _participantsStream;
+  late final Stream<List<SongieRaumQueueEntry>> _queueStream;
   late final Stream<List<SongieSong>> _songsStream;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    _roomStream = widget.roomRepository.watchRoom(widget.roomCode);
+    _roomStream = widget.roomRepository.watchRaum(widget.roomCode);
     _participantsStream =
-        widget.roomRepository.watchParticipants(widget.roomCode);
+        widget.roomRepository.watchTeilnehmer(widget.roomCode);
+    _queueStream = widget.roomRepository.watchQueue(widget.roomCode);
     // All room participants can read published public and friend-circle songs.
     // Admin-only/private songs must never be suggested to a mixed group.
     _songsStream = widget.songRepository.watchPublishedSongs(
@@ -59,7 +61,7 @@ class _RoomScreenState extends State<RoomScreen> {
         queryParameters: {'room': roomCode},
       ).toString();
 
-  Future<void> _showInvitation(SongieRoom room) async {
+  Future<void> _showInvitation(SongieRaum room) async {
     final invitationUrl = _invitationUrl(room.id);
     await showDialog<void>(
       context: context,
@@ -127,9 +129,7 @@ class _RoomScreenState extends State<RoomScreen> {
     );
   }
 
-  Future<void> _selectSong(SongieRoom room, List<SongieSong> songs) async {
-    if (!room.isOwner(widget.uid) || _busy) return;
-
+  Future<SongieSong?> _pickSong(List<SongieSong> songs, String title) async {
     final searchController = TextEditingController();
     var query = '';
     final selectedSong = await showDialog<SongieSong>(
@@ -141,13 +141,12 @@ class _RoomScreenState extends State<RoomScreen> {
           final dialogHeight =
               (viewport.height * 0.55).clamp(240.0, 480.0).toDouble();
           final filteredSongs = songs.where((song) {
-            final searchText =
-                '${song.title} ${song.artist}'.toLowerCase();
+            final searchText = '${song.title} ${song.artist}'.toLowerCase();
             return searchText.contains(query.trim().toLowerCase());
           }).toList(growable: false);
 
           return AlertDialog(
-            title: const Text('Lied auswählen'),
+            title: Text(title),
             content: SizedBox(
               width: dialogWidth,
               height: dialogHeight,
@@ -156,8 +155,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   TextField(
                     controller: searchController,
                     autofocus: true,
-                    onChanged: (value) =>
-                        setDialogState(() => query = value),
+                    onChanged: (value) => setDialogState(() => query = value),
                     decoration: const InputDecoration(
                       hintText: 'Titel oder Interpret suchen',
                       prefixIcon: Icon(Icons.search),
@@ -199,6 +197,12 @@ class _RoomScreenState extends State<RoomScreen> {
       ),
     );
     searchController.dispose();
+    return selectedSong;
+  }
+
+  Future<void> _selectSong(SongieRaum room, List<SongieSong> songs) async {
+    if (!room.isOwner(widget.uid) || _busy) return;
+    final selectedSong = await _pickSong(songs, 'Lied auswählen');
     if (selectedSong == null || !mounted) return;
 
     setState(() => _busy = true);
@@ -216,8 +220,181 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
+  Future<void> _addQueueSong(List<SongieSong> songs) async {
+    if (_busy) return;
+    final song = await _pickSong(songs, 'Zur Warteliste hinzufügen');
+    if (song == null || !mounted) return;
+    await _runQueueAction(
+      () => widget.roomRepository.addToQueue(
+        roomCode: widget.roomCode,
+        song: song,
+        uid: widget.uid,
+        displayName: widget.displayName,
+      ),
+    );
+  }
+
+  Future<void> _runQueueAction(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (error) {
+      _showError('Die Warteliste konnte nicht aktualisiert werden: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _buildQueue(SongieRaum room, List<SongieSong> songs) {
+    final songsById = {for (final song in songs) song.id: song};
+    final isOwner = room.isOwner(widget.uid);
+    return StreamBuilder<List<SongieRaumQueueEntry>>(
+      stream: _queueStream,
+      builder: (context, snapshot) {
+        final entries = snapshot.data;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Warteliste',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _busy ? null : () => _addQueueSong(songs),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Lied hinzufügen'),
+                ),
+              ],
+            ),
+            if (snapshot.hasError)
+              const Text('Die Warteliste konnte nicht geladen werden.')
+            else if (entries == null)
+              const Center(child: CircularProgressIndicator())
+            else if (entries.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Die Warteliste ist leer.'),
+              )
+            else
+              for (var index = 0; index < entries.length; index++) ...[
+                const Divider(height: 1),
+                Builder(builder: (context) {
+                  final entry = entries[index];
+                  final song = songsById[entry.songId];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          song?.title ?? 'Lied nicht verfügbar',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        if (song?.artist.isNotEmpty == true) Text(song!.artist),
+                        Text(
+                          'Hinzugefügt von ${entry.requestedByName}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Tooltip(
+                              message: entry.hasVoted(widget.uid)
+                                  ? 'Stimme zurückziehen'
+                                  : 'Für dieses Lied stimmen',
+                              child: TextButton.icon(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _runQueueAction(
+                                          () => widget.roomRepository
+                                              .setQueueVote(
+                                            roomCode: room.id,
+                                            entry: entry,
+                                            uid: widget.uid,
+                                          ),
+                                        ),
+                                icon: Icon(entry.hasVoted(widget.uid)
+                                    ? Icons.thumb_up
+                                    : Icons.thumb_up_outlined),
+                                label: Text('${entry.voterUids.length}'),
+                              ),
+                            ),
+                            if (isOwner) ...[
+                              IconButton(
+                                tooltip: 'Nach oben',
+                                onPressed: _busy || index == 0
+                                    ? null
+                                    : () => _runQueueAction(
+                                          () => widget.roomRepository
+                                              .swapQueueEntries(
+                                            roomCode: room.id,
+                                            first: entry,
+                                            second: entries[index - 1],
+                                          ),
+                                        ),
+                                icon: const Icon(Icons.arrow_upward),
+                              ),
+                              IconButton(
+                                tooltip: 'Nach unten',
+                                onPressed: _busy || index == entries.length - 1
+                                    ? null
+                                    : () => _runQueueAction(
+                                          () => widget.roomRepository
+                                              .swapQueueEntries(
+                                            roomCode: room.id,
+                                            first: entry,
+                                            second: entries[index + 1],
+                                          ),
+                                        ),
+                                icon: const Icon(Icons.arrow_downward),
+                              ),
+                              IconButton(
+                                tooltip: 'Lied auswählen',
+                                onPressed: _busy || song == null
+                                    ? null
+                                    : () => _runQueueAction(
+                                          () => widget.roomRepository
+                                              .selectQueuedSong(
+                                            room: room,
+                                            song: song,
+                                            uid: widget.uid,
+                                            displayName: widget.displayName,
+                                          ),
+                                        ),
+                                icon: const Icon(Icons.play_arrow),
+                              ),
+                              IconButton(
+                                tooltip: 'Aus Warteliste entfernen',
+                                onPressed: _busy
+                                    ? null
+                                    : () => _runQueueAction(
+                                          () => widget.roomRepository
+                                              .removeFromQueue(
+                                                  room.id, entry.songId),
+                                        ),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _openSuggestedSong(
-    SongieRoom room,
+    SongieRaum room,
     List<SongieSong> songs,
   ) async {
     final songId = room.currentSongId;
@@ -240,7 +417,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
     setState(() => _busy = true);
     try {
-      await widget.roomRepository.markSongOpened(
+      await widget.roomRepository.markSongGeöffnet(
         roomCode: room.id,
         uid: widget.uid,
         songId: songId,
@@ -261,7 +438,7 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
-  Future<void> _leaveRoom(SongieRoom room) async {
+  Future<void> _leaveRaum(SongieRaum room) async {
     if (room.isOwner(widget.uid)) {
       _showError('Als Raumbesitzer kannst du den Raum nicht verlassen. Schließe ihn stattdessen.');
       return;
@@ -276,7 +453,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
     setState(() => _busy = true);
     try {
-      await widget.roomRepository.leaveRoom(room: room, uid: widget.uid);
+      await widget.roomRepository.leaveRaum(room: room, uid: widget.uid);
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
       _showError('Der Raum konnte nicht verlassen werden: $error');
@@ -285,7 +462,7 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
-  Future<void> _closeRoom(SongieRoom room) async {
+  Future<void> _closeRaum(SongieRaum room) async {
     final confirmed = await _confirm(
       title: 'Raum schließen?',
       message:
@@ -296,7 +473,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
     setState(() => _busy = true);
     try {
-      await widget.roomRepository.closeRoom(room, widget.uid);
+      await widget.roomRepository.closeRaum(room, widget.uid);
     } catch (error) {
       _showError('Der Raum konnte nicht geschlossen werden: $error');
     } finally {
@@ -335,16 +512,16 @@ class _RoomScreenState extends State<RoomScreen> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<SongieRoom?>(
+    return StreamBuilder<SongieRaum?>(
       stream: _roomStream,
       builder: (context, roomSnapshot) {
         if (roomSnapshot.hasError) {
           return Scaffold(
             appBar: AppBar(title: const Text('Raum')),
-            body: Center(child: Text('Der Raum konnte nicht geladen werden: ${roomSnapshot.error}')),
+            body: Center(
+                child: Text('Der Raum konnte nicht geladen werden: ${roomSnapshot.error}')),
           );
         }
         if (!roomSnapshot.hasData) {
@@ -401,7 +578,7 @@ class _RoomScreenState extends State<RoomScreen> {
               const SizedBox(width: 4),
             ],
           ),
-          body: StreamBuilder<List<SongieRoomParticipant>>(
+          body: StreamBuilder<List<SongieRaumParticipant>>(
             stream: _participantsStream,
             builder: (context, participantSnapshot) {
               if (participantSnapshot.hasError) {
@@ -421,7 +598,8 @@ class _RoomScreenState extends State<RoomScreen> {
                 builder: (context, songSnapshot) {
                   if (songSnapshot.hasError) {
                     return Center(
-                      child: Text('Die Lieder konnten nicht geladen werden: ${songSnapshot.error}'),
+                      child:
+                          Text('Die Lieder konnten nicht geladen werden: ${songSnapshot.error}'),
                     );
                   }
                   if (!songSnapshot.hasData) {
@@ -438,7 +616,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   }
                   final openedCount = participants
                       .where(
-                        (participant) => participant.hasOpened(
+                        (participant) => participant.hasGeöffnet(
                           room.currentSongId,
                           room.selectedAt,
                         ),
@@ -496,9 +674,8 @@ class _RoomScreenState extends State<RoomScreen> {
                           const Spacer(),
                           if (room.isOwner(widget.uid))
                             TextButton.icon(
-                              onPressed: _busy
-                                  ? null
-                                  : () => _selectSong(room, songs),
+                              onPressed:
+                                  _busy ? null : () => _selectSong(room, songs),
                               icon: const Icon(Icons.library_music_outlined),
                               label: Text(
                                 room.currentSongId == null
@@ -550,13 +727,15 @@ class _RoomScreenState extends State<RoomScreen> {
                                     const SizedBox(height: 8),
                                     Text(
                                       'Vorgeschlagen von ${room.selectedByName ?? room.ownerName}',
-                                      style: Theme.of(context).textTheme.bodySmall,
+                                      style:
+                                          Theme.of(context).textTheme.bodySmall,
                                     ),
                                     const SizedBox(height: 12),
                                     FilledButton.icon(
                                       onPressed: _busy
                                           ? null
-                                          : () => _openSuggestedSong(room, songs),
+                                          : () =>
+                                              _openSuggestedSong(room, songs),
                                       icon: const Icon(Icons.open_in_new),
                                       label: const Text('Lied öffnen'),
                                     ),
@@ -564,12 +743,15 @@ class _RoomScreenState extends State<RoomScreen> {
                                     Text(
                                       '$openedCount von ${participants.length} '
                                       'Teilnehmern haben dieses Lied geöffnet',
-                                      style: Theme.of(context).textTheme.bodySmall,
+                                      style:
+                                          Theme.of(context).textTheme.bodySmall,
                                     ),
                                   ],
                                 ),
                         ),
                       ),
+                      const SizedBox(height: 20),
+                      _buildQueue(room, songs),
                       const SizedBox(height: 20),
                       Row(
                         children: [
@@ -596,8 +778,8 @@ class _RoomScreenState extends State<RoomScreen> {
                                 participant: participants[index],
                                 currentSongId: room.currentSongId,
                                 selectedAt: room.selectedAt,
-                                isOwner: room.ownerUid ==
-                                    participants[index].uid,
+                                isOwner:
+                                    room.ownerUid == participants[index].uid,
                               ),
                             ],
                           ],
@@ -607,16 +789,17 @@ class _RoomScreenState extends State<RoomScreen> {
                       if (_busy) const LinearProgressIndicator(),
                       if (room.isOwner(widget.uid))
                         OutlinedButton.icon(
-                          onPressed: _busy ? null : () => _closeRoom(room),
+                          onPressed: _busy ? null : () => _closeRaum(room),
                           icon: const Icon(Icons.stop_circle_outlined),
                           label: const Text('Raum für alle schließen'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Theme.of(context).colorScheme.error,
+                            foregroundColor:
+                                Theme.of(context).colorScheme.error,
                           ),
                         )
                       else
                         OutlinedButton.icon(
-                          onPressed: _busy ? null : () => _leaveRoom(room),
+                          onPressed: _busy ? null : () => _leaveRaum(room),
                           icon: const Icon(Icons.exit_to_app),
                           label: const Text('Raum verlassen'),
                         ),
@@ -640,14 +823,14 @@ class _ParticipantTile extends StatelessWidget {
     required this.isOwner,
   });
 
-  final SongieRoomParticipant participant;
+  final SongieRaumParticipant participant;
   final String? currentSongId;
   final DateTime? selectedAt;
   final bool isOwner;
 
   @override
   Widget build(BuildContext context) {
-    final opened = participant.hasOpened(currentSongId, selectedAt);
+    final opened = participant.hasGeöffnet(currentSongId, selectedAt);
     final name = participant.displayName.trim().isEmpty
         ? participant.email
         : participant.displayName;
