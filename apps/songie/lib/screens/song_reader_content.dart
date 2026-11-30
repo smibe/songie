@@ -4,21 +4,21 @@ import 'package:flutter/material.dart';
 import '../data/song.dart';
 import '../settings/songie_settings.dart';
 import '../widgets/chord_lyric_line.dart';
+
 String _localizedSectionLabel(String label) {
   final value = label.trim();
   final lower = value.toLowerCase();
-  if (lower.startsWith('verse')) return 'Strophe' + value.substring(5);
-  if (lower.startsWith('pre-chorus')) return 'Vorrefrain' + value.substring(10);
-  if (lower.startsWith('pre chorus')) return 'Vorrefrain' + value.substring(10);
-  if (lower.startsWith('chorus')) return 'Refrain' + value.substring(6);
-  if (lower.startsWith('refrain')) return 'Refrain' + value.substring(7);
+  if (lower.startsWith('verse')) return 'Strophe${value.substring(5)}';
+  if (lower.startsWith('pre-chorus')) return 'Vorrefrain${value.substring(10)}';
+  if (lower.startsWith('pre chorus')) return 'Vorrefrain${value.substring(10)}';
+  if (lower.startsWith('chorus')) return 'Refrain${value.substring(6)}';
+  if (lower.startsWith('refrain')) return 'Refrain${value.substring(7)}';
   if (lower.startsWith('interlude')) {
-    return 'Zwischenspiel' + value.substring(9);
+    return 'Zwischenspiel${value.substring(9)}';
   }
   if (lower == 'tab') return 'Tabulatur';
   return value;
 }
-
 
 class SongReaderContent extends StatelessWidget {
   const SongReaderContent({

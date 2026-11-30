@@ -30,6 +30,21 @@ class _SongRepository implements SongRepository {
   }
 
   @override
+  Future<void> updateSong({
+    required String id,
+    required String title,
+    required String artist,
+    required SongVisibility visibility,
+  }) async {
+    throw UnimplementedError('updateSong is not used by this test.');
+  }
+
+  @override
+  Future<void> deleteSong({required String id}) async {
+    throw UnimplementedError('deleteSong is not used by this test.');
+  }
+
+  @override
   Stream<List<SongieSong>> watchPublishedSongs({
     required SongCatalogAccess access,
   }) =>
