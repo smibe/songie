@@ -194,14 +194,14 @@ class _HomeScreenState extends State<HomeScreen> {
   void _notifyRoomSuggestion(SongieRoom room) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final songTitle = room.currentSongTitle ?? 'a song';
+      final songTitle = room.currentSongTitle ?? 'ein Lied';
       final suggester = room.selectedByName ?? room.ownerName;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('$suggester suggested $songTitle in ${room.name}.'),
+          content: Text('$suggester hat $songTitle in ${room.name} vorgeschlagen.'),
           duration: const Duration(seconds: 7),
           action: SnackBarAction(
-            label: 'Open room',
+            label: 'Raum öffnen',
             onPressed: () {
               Navigator.of(context).popUntil((route) => route.isFirst);
               _openRooms(initialJoinCode: room.id);
@@ -376,20 +376,20 @@ class _HomeScreenState extends State<HomeScreen> {
       return TextButton.icon(
         onPressed: _openSignIn,
         icon: const Icon(Icons.login),
-        label: const Text('Sign in'),
+        label: const Text('Anmelden'),
       );
     }
 
     final accountLabel = _membershipLoading
-        ? 'Checking access…'
+        ? 'Zugriff wird überprüft …'
         : switch (_membership?.catalogAccess) {
             SongCatalogAccess.admin => 'Administrator',
-            SongCatalogAccess.friend => 'Friend',
-            _ => 'No catalog access',
+            SongCatalogAccess.friend => 'Freund',
+            _ => 'Kein Zugriff auf den Liederkatalog',
           };
 
     return PopupMenuButton<String>(
-      tooltip: _user!.email ?? 'Account',
+      tooltip: _user!.email ?? 'Konto',
       onSelected: _handleAccountAction,
       itemBuilder: (context) => [
         PopupMenuItem<String>(
@@ -402,7 +402,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _membership!.displayName,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-              Text(_user!.email ?? 'Signed in'),
+              Text(_user!.email ?? 'Angemeldet'),
               const SizedBox(height: 4),
               Text(
                 accountLabel,
@@ -414,7 +414,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const PopupMenuDivider(),
         const PopupMenuItem<String>(
           value: 'signOut',
-          child: Text('Sign out'),
+          child: Text('Abmelden'),
         ),
       ],
       icon: const Icon(Icons.account_circle_outlined),
@@ -438,7 +438,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: 10),
             const Expanded(
               child: Text(
-                'You have a Songie room invitation. Sign in to join the room.',
+                'Du hast eine Einladung zu einem Songie-Raum. Melde dich an, um beizutreten.',
               ),
             ),
           ],
@@ -456,9 +456,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final message = _membershipError == null
         ? (_pendingRoomCode != null
-            ? 'You have a room invitation, but this account has no room access yet. Ask an administrator to assign Friend or Admin; the invitation will be kept.'
-            : 'Your account has no Songie catalog access yet. An administrator can assign the role Friend or Admin.')
-        : 'Could not check Songie membership: $_membershipError';
+            ? 'Du hast eine Raumeinladung, aber dieses Konto hat noch keinen Zugriff auf Räume. Bitte einen Administrator, dir die Rolle „Freund“ oder „Admin“ zuzuweisen. Die Einladung bleibt erhalten.'
+            : 'Dein Konto hat noch keinen Zugriff auf den Songie-Liederkatalog. Ein Administrator kann dir die Rolle „Freund“ oder „Admin“ zuweisen.')
+        : 'Der Songie-Zugriff konnte nicht geprüft werden: $_membershipError';
 
     return Material(
       color: const Color(0xFFF1F1F1),
@@ -490,7 +490,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           if (_membership?.catalogAccess == SongCatalogAccess.admin)
             PopupMenuButton<String>(
-              tooltip: 'Admin tools',
+              tooltip: 'Verwaltung',
               onSelected: (action) {
                 if (action == 'import') {
                   unawaited(_openSongImport());
@@ -505,7 +505,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Icon(Icons.library_add_outlined),
                       SizedBox(width: 12),
-                      Text('Import song'),
+                      Text('Lied importieren'),
                     ],
                   ),
                 ),
@@ -515,7 +515,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Icon(Icons.manage_accounts_outlined),
                       SizedBox(width: 12),
-                      Text('Manage users'),
+                      Text('Benutzer verwalten'),
                     ],
                   ),
                 ),
@@ -523,7 +523,7 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.more_vert),
             ),
           IconButton(
-            tooltip: 'Settings',
+            tooltip: 'Einstellungen',
             onPressed: _openSettings,
             icon: const Icon(Icons.settings_outlined),
           ),
@@ -595,7 +595,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               Expanded(
                                 child: songForDisplay == null
                                     ? const Center(
-                                        child: Text('No songs available'),
+                                        child: Text('Keine Lieder verfügbar'),
                                       )
                                     : Column(
                                         children: [
@@ -615,7 +615,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                         songForDisplay,
                                                       ),
                                                   child: const Text(
-                                                    'Full screen',
+                                                    'Vollbild',
                                                   ),
                                                 ),
                                               ],
@@ -659,13 +659,13 @@ class _CatalogErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'Could not load the song catalog.',
+              'Der Liederkatalog konnte nicht geladen werden.',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             const Text(
-              'Check your connection and Firestore security rules, then try again.',
+              'Prüfe deine Internetverbindung und die Firestore-Sicherheitsregeln und versuche es erneut.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
@@ -678,7 +678,7 @@ class _CatalogErrorView extends StatelessWidget {
             const SizedBox(height: 16),
             OutlinedButton(
               onPressed: onRetry,
-              child: const Text('Retry'),
+              child: const Text('Erneut versuchen'),
             ),
           ],
         ),
@@ -730,12 +730,12 @@ class _SongLibraryPaneState extends State<SongLibraryPane> {
             controller: _searchController,
             onChanged: (value) => setState(() => _query = value),
             decoration: InputDecoration(
-              hintText: 'Search songs',
+              hintText: 'Lieder suchen',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _query.isEmpty
                   ? null
                   : IconButton(
-                      tooltip: 'Clear search',
+                      tooltip: 'Suche löschen',
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _query = '');
@@ -757,8 +757,8 @@ class _SongLibraryPaneState extends State<SongLibraryPane> {
               ? Center(
                   child: Text(
                     widget.songs.isEmpty
-                        ? 'No songs have been published yet.'
-                        : 'No matching songs found.',
+                        ? 'Bisher wurden keine Lieder veröffentlicht.'
+                        : 'Keine passenden Lieder gefunden.',
                     textAlign: TextAlign.center,
                   ),
                 )
