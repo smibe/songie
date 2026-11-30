@@ -135,7 +135,7 @@ class ChordProParser {
             break;
           default:
             warnings.add(
-              'Unsupported directive {$directive} at line $lineNumber.',
+              'Unbekannte ChordPro-Anweisung {$directive} in Zeile $lineNumber.',
             );
         }
         continue;
