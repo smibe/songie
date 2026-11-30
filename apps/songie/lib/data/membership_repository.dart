@@ -43,10 +43,10 @@ class FirestoreMembershipRepository {
     final normalizedName = displayName.trim();
     final normalizedEmail = email.trim().toLowerCase();
     if (normalizedName.length < 2 || normalizedName.length > 80) {
-      throw const FormatException('Please enter a name between 2 and 80 characters.');
+      throw const FormatException('Bitte gib einen Namen mit 2 bis 80 Zeichen ein.');
     }
     if (normalizedEmail.isEmpty) {
-      throw const FormatException('The signed-in account has no email address.');
+      throw const FormatException('Für das angemeldete Konto ist keine E-Mail-Adresse hinterlegt.');
     }
 
     final reference = _members.doc(uid);
