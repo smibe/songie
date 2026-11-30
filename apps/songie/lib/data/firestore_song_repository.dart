@@ -30,7 +30,7 @@ class FirestoreSongRepository implements SongRepository {
       throw ArgumentError.value(
         title,
         'title',
-        'Song title cannot create a valid document ID.',
+        'Aus dem Liedtitel lässt sich keine gültige Dokument-ID bilden.',
       );
     }
     if (chordPro.trim().isEmpty) {
