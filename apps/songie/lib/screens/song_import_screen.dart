@@ -76,12 +76,12 @@ class _SongImportScreenState extends State<SongImportScreen> {
       final bytes = file.bytes;
       if (bytes == null) {
         throw const FormatException(
-          'The selected file could not be read. Please try another file.',
+          'Die ausgewählte Datei konnte nicht gelesen werden. Bitte versuche es mit einer anderen Datei.',
         );
       }
       if (bytes.length > _maximumSourceBytes) {
         throw const FormatException(
-          'The selected file is larger than the 900 KB import limit.',
+          'Die ausgewählte Datei ist größer als das Importlimit von 900 KB.',
         );
       }
 
@@ -105,7 +105,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
       if (!mounted) return;
       setState(() {
         _isPickingFile = false;
-        _errorMessage = 'Could not read the file: $error';
+        _errorMessage = 'Die Datei konnte nicht gelesen werden: $error';
       });
     }
   }
@@ -116,14 +116,14 @@ class _SongImportScreenState extends State<SongImportScreen> {
     try {
       if (utf8.encode(_textController.text).length > _maximumSourceBytes) {
         throw const FormatException(
-          'The pasted song text is larger than the 900 KB import limit.',
+          'Der eingefügte Liedtext ist größer als das Importlimit von 900 KB.',
         );
       }
       final result =
           SongSourceImporter().importSource(_textController.text);
       if (utf8.encode(result.source).length > _maximumSourceBytes) {
         throw const FormatException(
-          'The converted song is larger than the 900 KB Firestore limit.',
+          'Das umgewandelte Lied ist größer als das Firestore-Limit von 900 KB.',
         );
       }
 
@@ -133,12 +133,12 @@ class _SongImportScreenState extends State<SongImportScreen> {
       );
       if (song.title.trim().isEmpty || song.title == 'Untitled song') {
         throw const FormatException(
-          'No song title was found. Please check the title or the first line.',
+          'Es wurde kein Liedtitel gefunden. Bitte prüfe den Titel oder die erste Zeile.',
         );
       }
       if (song.document.sections.isEmpty) {
         throw const FormatException(
-          'No song sections or lyrics were found in the imported text.',
+          'Im importierten Text wurden weder Liedabschnitte noch Liedtext gefunden.',
         );
       }
 
@@ -178,7 +178,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('"${song.title}" was imported successfully.'),
+          content: Text('„${song.title}“ wurde erfolgreich importiert.'),
         ),
       );
       Navigator.of(context).pop(true);
@@ -196,19 +196,19 @@ class _SongImportScreenState extends State<SongImportScreen> {
     if (message.contains('already exists') ||
         message.contains('already-exists') ||
         message.contains('ALREADY_EXISTS')) {
-      return 'A song with this title already exists. Rename the song before importing it again.';
+      return 'Ein Lied mit diesem Titel gibt es bereits. Benenne das Lied um, bevor du es erneut importierst.';
     }
     if (message.contains('permission-denied') ||
         message.contains('PERMISSION_DENIED')) {
-      return 'Firestore denied this import. Please check that you are signed in with an active administrator account.';
+      return 'Firestore hat den Import abgelehnt. Prüfe, ob du mit einem aktiven Administratorkonto angemeldet bist.';
     }
-    return 'The song could not be saved: $message';
+    return 'Das Lied konnte nicht gespeichert werden: $message';
   }
 
   String get _formatLabel {
     return switch (_importResult?.format) {
       SongSourceFormat.chordPro => 'ChordPro',
-      SongSourceFormat.alignedText => 'Plain-text chord sheet',
+      SongSourceFormat.alignedText => 'Akkordblatt im Textformat',
       null => '',
     };
   }
@@ -219,7 +219,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Import song'),
+        title: const Text('Lied importieren'),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -232,13 +232,13 @@ class _SongImportScreenState extends State<SongImportScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Paste a song or select a file. Songie detects ChordPro '
-                      'and supported chord-above-lyrics text sheets automatically.',
+                      'Füge einen Liedtext ein oder wähle eine Datei aus. Songie erkennt ChordPro '
+                      'und unterstützte Textformate mit Akkorden über dem Liedtext automatisch.',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Only import songs that you are permitted to store and share with the selected visibility.',
+                      'Importiere nur Lieder, die du mit der gewählten Sichtbarkeit speichern und teilen darfst.',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 16),
@@ -252,15 +252,15 @@ class _SongImportScreenState extends State<SongImportScreen> {
                       readOnly: _isSaving || _isPickingFile,
                       onChanged: _onTextChanged,
                       decoration: InputDecoration(
-                        labelText: 'Song text',
-                        hintText: '{title: My song}\n{artist: Artist}\n\n'
-                            'Or paste a text chord sheet with chords above lyrics…',
+                        labelText: 'Liedtext',
+                        hintText: '{title: Mein Lied}\n{artist: Interpret}\n\n'
+                            'Oder füge ein Text-Akkordblatt mit Akkorden über dem Liedtext ein …',
                         alignLabelWithHint: true,
                         border: const OutlineInputBorder(),
                         suffixIcon: _textController.text.isEmpty
                             ? null
                             : IconButton(
-                                tooltip: 'Clear text',
+                                tooltip: 'Text löschen',
                                 onPressed: _isSaving
                                     ? null
                                     : () {
@@ -311,7 +311,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
                                   ),
                                 )
                               : const Icon(Icons.attach_file),
-                          label: const Text('Select file'),
+                          label: const Text('Datei auswählen'),
                         ),
                         FilledButton.icon(
                           onPressed: _textController.text.trim().isEmpty ||
@@ -320,7 +320,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
                               ? null
                               : _createPreview,
                           icon: const Icon(Icons.preview_outlined),
-                          label: const Text('Preview'),
+                          label: const Text('Vorschau'),
                         ),
                       ],
                     ),
@@ -363,28 +363,28 @@ class _SongImportScreenState extends State<SongImportScreen> {
                       ],
                       const SizedBox(height: 20),
                       Text(
-                        'Import settings',
+                        'Importeinstellungen',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<SongVisibility>(
                         value: _visibility,
                         decoration: const InputDecoration(
-                          labelText: 'Visibility',
+                          labelText: 'Sichtbarkeit',
                           border: OutlineInputBorder(),
                         ),
                         items: const [
                           DropdownMenuItem(
                             value: SongVisibility.friends,
-                            child: Text('Friends'),
+                            child: Text('Freunde'),
                           ),
                           DropdownMenuItem(
                             value: SongVisibility.public,
-                            child: Text('Public'),
+                            child: Text('Öffentlich'),
                           ),
                           DropdownMenuItem(
                             value: SongVisibility.private,
-                            child: Text('Private (admins only)'),
+                            child: Text('Privat (nur für Admins)'),
                           ),
                         ],
                         onChanged: _isSaving
@@ -398,9 +398,9 @@ class _SongImportScreenState extends State<SongImportScreen> {
                       const SizedBox(height: 8),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Publish immediately'),
+                        title: const Text('Sofort veröffentlichen'),
                         subtitle: const Text(
-                          'Turn off to save the song as an unpublished draft.',
+                          'Deaktiviere diese Option, um das Lied als unveröffentlichten Entwurf zu speichern.',
                         ),
                         value: _publishImmediately,
                         onChanged: _isSaving
@@ -422,7 +422,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
                               )
                             : const Icon(Icons.library_add_check),
                         label: Text(
-                          _isSaving ? 'Importing…' : 'Import song',
+                          _isSaving ? 'Wird importiert …' : 'Import song',
                         ),
                       ),
                     ],
