@@ -66,7 +66,7 @@ class _SongManagementScreenState extends State<SongManagementScreen> {
         artist: changes.artist,
         visibility: changes.visibility,
       );
-      _showMessage('„\${changes.title}“ wurde aktualisiert.');
+      _showMessage('„${changes.title}“ wurde aktualisiert.');
     } catch (error) {
       _showMessage('Das Lied konnte nicht aktualisiert werden: $error');
     } finally {
@@ -80,7 +80,7 @@ class _SongManagementScreenState extends State<SongManagementScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Lied löschen?'),
         content: Text(
-          '„\${song.title}“ wird dauerhaft aus dem Katalog gelöscht. '
+          '„${song.title}“ wird dauerhaft aus dem Katalog gelöscht. '
           'Dieser Vorgang kann nicht rückgängig gemacht werden.',
         ),
         actions: [
@@ -100,7 +100,7 @@ class _SongManagementScreenState extends State<SongManagementScreen> {
     setState(() => _busySongId = song.id);
     try {
       await widget.songRepository.deleteSong(id: song.id);
-      _showMessage('„\${song.title}“ wurde gelöscht.');
+      _showMessage('„${song.title}“ wurde gelöscht.');
     } catch (error) {
       _showMessage('Das Lied konnte nicht gelöscht werden: $error');
     } finally {
@@ -146,7 +146,7 @@ class _SongManagementScreenState extends State<SongManagementScreen> {
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         'Der Liederkatalog konnte nicht geladen werden: '
-                        '\${snapshot.error}',
+                        '${snapshot.error}',
                         textAlign: TextAlign.center,
                       ),
                     ),
