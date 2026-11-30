@@ -64,7 +64,7 @@ class _RoomScreenState extends State<RoomScreen> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Invite people'),
+        title: const Text('Personen einladen'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -73,10 +73,10 @@ class _RoomScreenState extends State<RoomScreen> {
               version: QrVersions.auto,
               size: 220,
               backgroundColor: Colors.white,
-              semanticsLabel: 'Invitation QR code for ${room.name}',
+              semanticsLabel: 'QR-Code zur Einladung in den Raum ${room.name}',
             ),
             const SizedBox(height: 12),
-            const Text('Scan the QR code or enter this room code:'),
+            const Text('Scanne den QR-Code oder gib diesen Raumcode ein:'),
             const SizedBox(height: 8),
             SelectableText(
               room.id,
@@ -87,7 +87,7 @@ class _RoomScreenState extends State<RoomScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Only signed-in Songie friends and admins can join.',
+              'Nur angemeldete Songie-Freunde und Admins können beitreten.',
               style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
@@ -100,11 +100,11 @@ class _RoomScreenState extends State<RoomScreen> {
               if (!mounted) return;
               Navigator.of(context).pop();
               ScaffoldMessenger.of(this.context).showSnackBar(
-                const SnackBar(content: Text('Room code copied.')),
+                const SnackBar(content: Text('Raumcode kopiert.')),
               );
             },
             icon: const Icon(Icons.copy),
-            label: const Text('Copy code'),
+            label: const Text('Code kopieren'),
           ),
           TextButton.icon(
             onPressed: () async {
@@ -112,15 +112,15 @@ class _RoomScreenState extends State<RoomScreen> {
               if (!mounted) return;
               Navigator.of(context).pop();
               ScaffoldMessenger.of(this.context).showSnackBar(
-                const SnackBar(content: Text('Invitation link copied.')),
+                const SnackBar(content: Text('Einladungslink kopiert.')),
               );
             },
             icon: const Icon(Icons.link),
-            label: const Text('Copy link'),
+            label: const Text('Link kopieren'),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: const Text('Schließen'),
           ),
         ],
       ),
@@ -147,7 +147,7 @@ class _RoomScreenState extends State<RoomScreen> {
           }).toList(growable: false);
 
           return AlertDialog(
-            title: const Text('Choose a song'),
+            title: const Text('Lied auswählen'),
             content: SizedBox(
               width: dialogWidth,
               height: dialogHeight,
@@ -159,7 +159,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     onChanged: (value) =>
                         setDialogState(() => query = value),
                     decoration: const InputDecoration(
-                      hintText: 'Search title or artist',
+                      hintText: 'Titel oder Interpret suchen',
                       prefixIcon: Icon(Icons.search),
                       border: OutlineInputBorder(),
                     ),
@@ -167,7 +167,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   const SizedBox(height: 8),
                   Expanded(
                     child: filteredSongs.isEmpty
-                        ? const Center(child: Text('No songs found.'))
+                        ? const Center(child: Text('Keine Lieder gefunden.'))
                         : ListView.separated(
                             itemCount: filteredSongs.length,
                             separatorBuilder: (_, __) =>
@@ -191,7 +191,7 @@ class _RoomScreenState extends State<RoomScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Cancel'),
+                child: const Text('Abbrechen'),
               ),
             ],
           );
@@ -210,7 +210,7 @@ class _RoomScreenState extends State<RoomScreen> {
         displayName: widget.displayName,
       );
     } catch (error) {
-      _showError('Could not suggest song: $error');
+      _showError('Das Lied konnte nicht vorgeschlagen werden: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -232,7 +232,7 @@ class _RoomScreenState extends State<RoomScreen> {
     }
     if (song == null) {
       _showError(
-        'This song is no longer available to all members of the room.',
+        'Dieses Lied ist nicht mehr für alle Mitglieder des Raums verfügbar.',
       );
       return;
     }
@@ -255,7 +255,7 @@ class _RoomScreenState extends State<RoomScreen> {
         ),
       );
     } catch (error) {
-      _showError('Could not open song: $error');
+      _showError('Das Lied konnte nicht geöffnet werden: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -263,14 +263,14 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> _leaveRoom(SongieRoom room) async {
     if (room.isOwner(widget.uid)) {
-      _showError('As room owner, close the room instead of leaving it.');
+      _showError('Als Raumbesitzer kannst du den Raum nicht verlassen. Schließe ihn stattdessen.');
       return;
     }
 
     final confirmed = await _confirm(
-      title: 'Leave room?',
-      message: 'You will leave "${room.name}".',
-      action: 'Leave',
+      title: 'Raum verlassen?',
+      message: 'Du verlässt „${room.name}“.',
+      action: 'Verlassen',
     );
     if (confirmed != true || !mounted) return;
 
@@ -279,7 +279,7 @@ class _RoomScreenState extends State<RoomScreen> {
       await widget.roomRepository.leaveRoom(room: room, uid: widget.uid);
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
-      _showError('Could not leave room: $error');
+      _showError('Der Raum konnte nicht verlassen werden: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -287,10 +287,10 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> _closeRoom(SongieRoom room) async {
     final confirmed = await _confirm(
-      title: 'Close room?',
+      title: 'Raum schließen?',
       message:
-          'This ends "${room.name}" for everyone. Participants will no longer be able to open the room.',
-      action: 'Close room',
+          'Damit wird „${room.name}“ für alle beendet. Die Teilnehmer können den Raum danach nicht mehr öffnen.',
+      action: 'Raum schließen',
     );
     if (confirmed != true || !mounted) return;
 
@@ -298,7 +298,7 @@ class _RoomScreenState extends State<RoomScreen> {
     try {
       await widget.roomRepository.closeRoom(room, widget.uid);
     } catch (error) {
-      _showError('Could not close room: $error');
+      _showError('Der Raum konnte nicht geschlossen werden: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -343,8 +343,8 @@ class _RoomScreenState extends State<RoomScreen> {
       builder: (context, roomSnapshot) {
         if (roomSnapshot.hasError) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Room')),
-            body: Center(child: Text('Could not load room: ${roomSnapshot.error}')),
+            appBar: AppBar(title: const Text('Raum')),
+            body: Center(child: Text('Der Raum konnte nicht geladen werden: ${roomSnapshot.error}')),
           );
         }
         if (!roomSnapshot.hasData) {
@@ -358,7 +358,7 @@ class _RoomScreenState extends State<RoomScreen> {
         if (room == null) {
           return Scaffold(
             appBar: AppBar(title: const Text('Room')),
-            body: const Center(child: Text('This room no longer exists.')),
+            body: const Center(child: Text('Diesen Raum gibt es nicht mehr.')),
           );
         }
 
@@ -374,13 +374,13 @@ class _RoomScreenState extends State<RoomScreen> {
                     const Icon(Icons.meeting_room_outlined, size: 48),
                     const SizedBox(height: 12),
                     Text(
-                      'This room has been closed.',
+                      'Dieser Raum wurde geschlossen.',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Back to rooms'),
+                      child: const Text('Zurück zu den Räumen'),
                     ),
                   ],
                 ),
@@ -407,7 +407,7 @@ class _RoomScreenState extends State<RoomScreen> {
               if (participantSnapshot.hasError) {
                 return Center(
                   child: Text(
-                    'Could not load participants: ${participantSnapshot.error}',
+                    'Die Teilnehmer konnten nicht geladen werden: ${participantSnapshot.error}',
                   ),
                 );
               }
@@ -421,7 +421,7 @@ class _RoomScreenState extends State<RoomScreen> {
                 builder: (context, songSnapshot) {
                   if (songSnapshot.hasError) {
                     return Center(
-                      child: Text('Could not load songs: ${songSnapshot.error}'),
+                      child: Text('Die Lieder konnten nicht geladen werden: ${songSnapshot.error}'),
                     );
                   }
                   if (!songSnapshot.hasData) {
@@ -458,12 +458,12 @@ class _RoomScreenState extends State<RoomScreen> {
                                 children: [
                                   const Icon(Icons.vpn_key_outlined),
                                   const SizedBox(width: 8),
-                                  const Text('Room code'),
+                                  const Text('Raumcode'),
                                   const Spacer(),
                                   TextButton.icon(
                                     onPressed: () => _showInvitation(room),
                                     icon: const Icon(Icons.qr_code_2),
-                                    label: const Text('Invite'),
+                                    label: const Text('Einladen'),
                                   ),
                                 ],
                               ),
@@ -479,7 +479,7 @@ class _RoomScreenState extends State<RoomScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Room owner: ${room.ownerName}',
+                                'Raumbesitzer: ${room.ownerName}',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],
@@ -490,7 +490,7 @@ class _RoomScreenState extends State<RoomScreen> {
                       Row(
                         children: [
                           Text(
-                            'Current song',
+                            'Aktuelles Lied',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const Spacer(),
@@ -503,7 +503,7 @@ class _RoomScreenState extends State<RoomScreen> {
                               label: Text(
                                 room.currentSongId == null
                                     ? 'Choose song'
-                                    : 'Change song',
+                                    : 'Lied ändern',
                               ),
                             ),
                         ],
@@ -519,9 +519,9 @@ class _RoomScreenState extends State<RoomScreen> {
                                     const SizedBox(height: 8),
                                     Text(
                                       room.currentSongId == null
-                                          ? 'No song selected yet'
+                                          ? 'Noch kein Lied ausgewählt'
                                           : (room.currentSongTitle ??
-                                              'Song unavailable'),
+                                              'Lied nicht verfügbar'),
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleMedium,
@@ -529,8 +529,8 @@ class _RoomScreenState extends State<RoomScreen> {
                                     const SizedBox(height: 4),
                                     Text(
                                       room.isOwner(widget.uid)
-                                          ? 'Choose a song from the shared catalog for everyone in the room.'
-                                          : 'The room owner has not selected a song yet.',
+                                          ? 'Wähle ein Lied aus dem gemeinsamen Katalog aus, das allen im Raum zur Verfügung steht.'
+                                          : 'Der Raumbesitzer hat noch kein Lied ausgewählt.',
                                     ),
                                   ],
                                 )
@@ -549,7 +549,7 @@ class _RoomScreenState extends State<RoomScreen> {
                                     ],
                                     const SizedBox(height: 8),
                                     Text(
-                                      'Suggested by ${room.selectedByName ?? room.ownerName}',
+                                      'Vorgeschlagen von ${room.selectedByName ?? room.ownerName}',
                                       style: Theme.of(context).textTheme.bodySmall,
                                     ),
                                     const SizedBox(height: 12),
@@ -558,12 +558,12 @@ class _RoomScreenState extends State<RoomScreen> {
                                           ? null
                                           : () => _openSuggestedSong(room, songs),
                                       icon: const Icon(Icons.open_in_new),
-                                      label: const Text('Open song'),
+                                      label: const Text('Lied öffnen'),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
-                                      '$openedCount of ${participants.length} '
-                                      'participants opened this song',
+                                      '$openedCount von ${participants.length} '
+                                      'Teilnehmern haben dieses Lied geöffnet',
                                       style: Theme.of(context).textTheme.bodySmall,
                                     ),
                                   ],
@@ -574,7 +574,7 @@ class _RoomScreenState extends State<RoomScreen> {
                       Row(
                         children: [
                           Text(
-                            'Participants',
+                            'Teilnehmer',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const SizedBox(width: 8),
@@ -609,7 +609,7 @@ class _RoomScreenState extends State<RoomScreen> {
                         OutlinedButton.icon(
                           onPressed: _busy ? null : () => _closeRoom(room),
                           icon: const Icon(Icons.stop_circle_outlined),
-                          label: const Text('Close room for everyone'),
+                          label: const Text('Raum für alle schließen'),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Theme.of(context).colorScheme.error,
                           ),
@@ -618,7 +618,7 @@ class _RoomScreenState extends State<RoomScreen> {
                         OutlinedButton.icon(
                           onPressed: _busy ? null : () => _leaveRoom(room),
                           icon: const Icon(Icons.exit_to_app),
-                          label: const Text('Leave room'),
+                          label: const Text('Raum verlassen'),
                         ),
                     ],
                   );
@@ -659,7 +659,7 @@ class _ParticipantTile extends StatelessWidget {
         ),
       ),
       title: Text(name),
-      subtitle: isOwner ? const Text('Room owner') : null,
+      subtitle: isOwner ? const Text('Raumbesitzer') : null,
       trailing: currentSongId == null
           ? null
           : Row(
@@ -671,7 +671,7 @@ class _ParticipantTile extends StatelessWidget {
                   color: opened ? Colors.green : Colors.grey,
                 ),
                 const SizedBox(width: 6),
-                Text(opened ? 'Opened' : 'Not opened'),
+                Text(opened ? 'Geöffnet' : 'Noch nicht geöffnet'),
               ],
             ),
     );
