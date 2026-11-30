@@ -6,7 +6,9 @@ import 'package:songie/data/song_repository.dart';
 import 'package:songie/screens/song_management_screen.dart';
 
 void main() {
-  testWidgets('admins can edit a song and change its visibility', (tester) async {
+  testWidgets(
+    'admins can edit a song and change its visibility',
+    (tester) async {
     final song = SongieSong.fromChordPro(
       id: 'song-1',
       source: '{title: Alter Titel}\n{artist: Alter Autor}\n[C]Liedtext\n',
