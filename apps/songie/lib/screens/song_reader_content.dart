@@ -12,7 +12,9 @@ String _localizedSectionLabel(String label) {
   if (lower.startsWith('pre chorus')) return 'Vorrefrain' + value.substring(10);
   if (lower.startsWith('chorus')) return 'Refrain' + value.substring(6);
   if (lower.startsWith('refrain')) return 'Refrain' + value.substring(7);
-  if (lower.startsWith('interlude')) return 'Zwischenspiel' + value.substring(9);
+  if (lower.startsWith('interlude')) {
+    return 'Zwischenspiel' + value.substring(9);
+  }
   if (lower == 'tab') return 'Tabulatur';
   return value;
 }
