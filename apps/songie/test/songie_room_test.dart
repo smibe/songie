@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:songie/data/songie_room.dart';
 
@@ -44,6 +44,26 @@ void main() {
 
       expect(room.isActive, isFalse);
       expect(room.participantUids, isEmpty);
+    });
+  });
+
+  group('SongieRoomQueueEntry', () {
+    test('parses queue position and votes', () {
+      final position = DateTime(2026, 11, 27, 12);
+      final entry = SongieRoomQueueEntry.fromFirestore(
+        songId: 'morning-light',
+        data: {
+          'requestedByName': 'Sam',
+          'position': Timestamp.fromDate(position),
+          'voterUids': ['friend-1', 'friend-2'],
+        },
+      );
+
+      expect(entry.songId, 'morning-light');
+      expect(entry.requestedByName, 'Sam');
+      expect(entry.position, position);
+      expect(entry.hasVoted('friend-1'), isTrue);
+      expect(entry.hasVoted('friend-3'), isFalse);
     });
   });
 

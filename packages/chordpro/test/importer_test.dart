@@ -7,11 +7,13 @@ void main() {
 
   group('SongSourceImporter', () {
     test('recognizes and preserves a ChordPro source', () {
-      const source = '{title: Existing song}\r\n{artist: Example}\r\n[G]Hello\r\n';
+      const source =
+          '{title: Existing song}\r\n{artist: Example}\r\n[G]Hello\r\n';
       final result = importer.importSource(source);
 
       expect(result.format, SongSourceFormat.chordPro);
-      expect(result.source, '{title: Existing song}\n{artist: Example}\n[G]Hello\n');
+      expect(result.source,
+          '{title: Existing song}\n{artist: Example}\n[G]Hello\n');
       expect(parser.parse(result.source).title, 'Existing song');
     });
 
@@ -56,13 +58,15 @@ through the night
 
       final intro = song.sections[1];
       expect(intro.kind, SongSectionKind.tab);
-      final firstTabLine = intro.lines.firstWhere((line) => line.text.isNotEmpty);
+      final firstTabLine =
+          intro.lines.firstWhere((line) => line.text.isNotEmpty);
       expect(firstTabLine.text, 'E|-----0------|-------0----|');
       expect(firstTabLine.chords, isEmpty);
 
       final verse = song.sections[2];
       expect(verse.kind, SongSectionKind.verse);
-      final firstLyricLine = verse.lines.firstWhere((line) => line.text.isNotEmpty);
+      final firstLyricLine =
+          verse.lines.firstWhere((line) => line.text.isNotEmpty);
       expect(firstLyricLine.text.trimRight(), 'Morning opens softly');
       expect(
         firstLyricLine.chords.map((chord) => chord.symbol),
@@ -90,12 +94,52 @@ Hello
 
       expect(song.metadata['tempo'], '76');
       expect(
-        song.sections.last.lines.firstWhere((line) => line.text.isNotEmpty).text,
+        song.sections.last.lines
+            .firstWhere((line) => line.text.isNotEmpty)
+            .text,
         'Hello',
       );
     });
 
-    test('rejects empty input and unsupported text formats', () {
+    test('converts plain lyrics with explicit metadata and no headings', () {
+      final result = importer.importSource(
+        'C      G\nHello there\nAnother line',
+        title: 'My song',
+        artist: 'My artist',
+      );
+      final song = parser.parse(result.source);
+      final lines = song.sections.single.lines;
+
+      expect(song.title, 'My song');
+      expect(song.artist, 'My artist');
+      expect(lines.first.text, 'Hello there');
+      expect(lines.first.chords.map((chord) => chord.symbol), ['C', 'G']);
+      expect(lines.first.chords.map((chord) => chord.position), [0, 7]);
+      expect(lines.last.text, 'Another line');
+    });
+
+    test('retains the first verse before a later section heading', () {
+      final result = importer.importSource(
+        'Opening words\n[Chorus]\nChorus words',
+        title: 'My song',
+      );
+      final song = parser.parse(result.source);
+
+      expect(song.sections.first.lines.first.text, 'Opening words');
+      expect(song.sections.last.kind, SongSectionKind.chorus);
+    });
+
+    test('accepts a recognized header without section headings', () {
+      final result = importer.importSource(
+        'My song Chords by My artist\nG\nHello there',
+      );
+      final song = parser.parse(result.source);
+
+      expect(song.title, 'My song');
+      expect(song.sections.single.lines.single.chords.single.symbol, 'G');
+    });
+
+    test('rejects empty input and plain text without a title', () {
       expect(
         () => importer.importSource('  \n'),
         throwsFormatException,

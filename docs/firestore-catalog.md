@@ -97,6 +97,13 @@ the room owner can suggest a song or close the room. A suggestion must refer
 to a published `public` or `friends` song, so every room participant can
 read it; unpublished and private admin songs are excluded.
 
+The waiting list lives in `rooms/{roomCode}/queue/{songId}`, with one entry
+per song. Entries record the requester, request time, owner-controlled
+position, and the UIDs of participants who voted. Room participants can add
+published group-readable songs and toggle their own vote. Only the room owner
+can reorder or remove entries and select a queued song; selection removes the
+entry and updates the current song atomically. Votes do not change the order.
+
 Room membership is limited to 30 participants. The first version uses
 Firestore realtime listeners for in-app updates. It does not send push
 notifications after Songie has been closed.

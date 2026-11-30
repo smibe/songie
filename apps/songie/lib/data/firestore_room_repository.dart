@@ -65,6 +65,132 @@ class FirestoreRoomRepository {
     });
   }
 
+  Stream<List<SongieRoomQueueEntry>> watchQueue(String roomCode) {
+    return _rooms
+        .doc(_normalizeCode(roomCode))
+        .collection('queue')
+        .snapshots()
+        .map((snapshot) {
+      final entries = snapshot.docs
+          .map((document) => SongieRoomQueueEntry.fromFirestore(
+                songId: document.id,
+                data: document.data(),
+              ))
+          .toList();
+      entries.sort((first, second) {
+        final firstPosition = first.position;
+        final secondPosition = second.position;
+        if (firstPosition == null && secondPosition != null) return 1;
+        if (firstPosition != null && secondPosition == null) return -1;
+        final comparison = firstPosition == null || secondPosition == null
+            ? 0
+            : firstPosition.compareTo(secondPosition);
+        return comparison != 0
+            ? comparison
+            : first.songId.compareTo(second.songId);
+      });
+      return entries;
+    });
+  }
+
+  Future<void> addToQueue({
+    required String roomCode,
+    required SongieSong song,
+    required String uid,
+    required String displayName,
+  }) async {
+    final reference =
+        _rooms.doc(_normalizeCode(roomCode)).collection('queue').doc(song.id);
+    await _firestore.runTransaction((transaction) async {
+      final existing = await transaction.get(reference);
+      if (existing.exists) {
+        throw StateError('Dieses Lied steht bereits auf der Warteliste.');
+      }
+      transaction.set(reference, {
+        'requestedByUid': uid,
+        'requestedByName': displayName,
+        'requestedAt': FieldValue.serverTimestamp(),
+        'position': FieldValue.serverTimestamp(),
+        'voterUids': <String>[],
+      });
+    });
+  }
+
+  Future<void> setQueueVote({
+    required String roomCode,
+    required SongieRoomQueueEntry entry,
+    required String uid,
+  }) {
+    return _rooms
+        .doc(_normalizeCode(roomCode))
+        .collection('queue')
+        .doc(entry.songId)
+        .update({
+      'voterUids': entry.hasVoted(uid)
+          ? FieldValue.arrayRemove([uid])
+          : FieldValue.arrayUnion([uid]),
+    });
+  }
+
+  Future<void> swapQueueEntries({
+    required String roomCode,
+    required SongieRoomQueueEntry first,
+    required SongieRoomQueueEntry second,
+  }) async {
+    final queue = _rooms.doc(_normalizeCode(roomCode)).collection('queue');
+    final firstReference = queue.doc(first.songId);
+    final secondReference = queue.doc(second.songId);
+    await _firestore.runTransaction((transaction) async {
+      final firstSnapshot = await transaction.get(firstReference);
+      final secondSnapshot = await transaction.get(secondReference);
+      final firstPosition = firstSnapshot.data()?['position'];
+      final secondPosition = secondSnapshot.data()?['position'];
+      if (firstPosition is! Timestamp || secondPosition is! Timestamp) {
+        throw StateError('Die Warteliste wurde geändert. Bitte versuche es erneut.');
+      }
+      transaction.update(firstReference, {'position': secondPosition});
+      transaction.update(secondReference, {'position': firstPosition});
+    });
+  }
+
+  Future<void> removeFromQueue(String roomCode, String songId) {
+    return _rooms
+        .doc(_normalizeCode(roomCode))
+        .collection('queue')
+        .doc(songId)
+        .delete();
+  }
+
+  Future<void> selectQueuedSong({
+    required SongieRoom room,
+    required SongieSong song,
+    required String uid,
+    required String displayName,
+  }) async {
+    if (!room.isOwner(uid)) {
+      throw StateError('Nur der Raumbesitzer kann ein Lied auswählen.');
+    }
+    final roomReference = _rooms.doc(room.id);
+    final queueReference = roomReference.collection('queue').doc(song.id);
+    await _firestore.runTransaction((transaction) async {
+      final queuedSong = await transaction.get(queueReference);
+      if (!queuedSong.exists) {
+        throw StateError('Dieses Lied steht nicht mehr auf der Warteliste.');
+      }
+      final now = FieldValue.serverTimestamp();
+      transaction.update(roomReference, {
+        'currentSongId': song.id,
+        'currentSongTitle': song.title,
+        'currentSongArtist': song.artist,
+        'selectedByUid': uid,
+        'selectedByName': displayName,
+        'selectedAt': now,
+        'updatedAt': now,
+      });
+      transaction.delete(queueReference);
+    });
+  }
+
   Future<String> createRoom({
     required String name,
     required String uid,
@@ -125,7 +251,8 @@ class FirestoreRoomRepository {
       }
     }
 
-    throw StateError('Could not generate a unique room code. Please try again.');
+    throw StateError(
+        'Could not generate a unique room code. Please try again.');
   }
 
   /// Joins the room addressed by its invitation code.
@@ -163,7 +290,8 @@ class FirestoreRoomRepository {
           <String>[];
       if (participantUids.contains(uid)) return false;
       if (participantUids.length >= _maximumParticipants) {
-        throw StateError('This room is full (maximum $_maximumParticipants people).');
+        throw StateError(
+            'This room is full (maximum $_maximumParticipants people).');
       }
 
       final now = FieldValue.serverTimestamp();
@@ -191,7 +319,7 @@ class FirestoreRoomRepository {
     required String displayName,
   }) {
     if (!room.isOwner(uid)) {
-      throw StateError('Only the room owner can select a song.');
+      throw StateError('Nur der Raumbesitzer kann ein Lied auswählen.');
     }
     return _rooms.doc(room.id).update({
       'currentSongId': song.id,
@@ -224,7 +352,8 @@ class FirestoreRoomRepository {
     required String uid,
   }) async {
     if (room.isOwner(uid)) {
-      throw StateError('The room owner must close the room instead of leaving.');
+      throw StateError(
+          'The room owner must close the room instead of leaving.');
     }
 
     final roomReference = _rooms.doc(room.id);
