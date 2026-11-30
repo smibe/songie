@@ -68,6 +68,39 @@ class SongieRoom {
   bool isOwner(String uid) => ownerUid == uid;
 }
 
+class SongieRoomQueueEntry {
+  const SongieRoomQueueEntry({
+    required this.songId,
+    required this.requestedByName,
+    required this.position,
+    required this.voterUids,
+  });
+
+  factory SongieRoomQueueEntry.fromFirestore({
+    required String songId,
+    required Map<String, dynamic> data,
+  }) {
+    final voters = data['voterUids'];
+    return SongieRoomQueueEntry(
+      songId: songId,
+      requestedByName: data['requestedByName'] is String
+          ? data['requestedByName'] as String
+          : '',
+      position: _asDateTime(data['position']),
+      voterUids: voters is List
+          ? voters.whereType<String>().toList(growable: false)
+          : const [],
+    );
+  }
+
+  final String songId;
+  final String requestedByName;
+  final DateTime? position;
+  final List<String> voterUids;
+
+  bool hasVoted(String uid) => voterUids.contains(uid);
+}
+
 /// A participant's own room membership and acknowledgement state.
 class SongieRoomParticipant {
   const SongieRoomParticipant({
@@ -85,9 +118,8 @@ class SongieRoomParticipant {
   }) {
     return SongieRoomParticipant(
       uid: uid,
-      displayName: data['displayName'] is String
-          ? data['displayName'] as String
-          : '',
+      displayName:
+          data['displayName'] is String ? data['displayName'] as String : '',
       email: data['email'] is String ? data['email'] as String : '',
       role: data['role'] is String ? data['role'] as String : 'member',
       openedSongId: data['openedSongId'] is String
@@ -111,7 +143,6 @@ class SongieRoomParticipant {
     return openedAt != null && !openedAt.isBefore(selectedAt);
   }
 }
-
 
 DateTime? _asDateTime(Object? value) {
   if (value is Timestamp) return value.toDate();

@@ -1,4 +1,4 @@
-import 'dart:async';
+ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -48,6 +48,9 @@ class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<List<SongieRoom>>? _roomsSubscription;
   String? _roomsSubscriptionUid;
   final Map<String, String> _roomSuggestionKeys = {};
+  final Map<String, SongieRoom> _pendingRoomSuggestions = {};
+  String? _shownRoomSuggestionKey;
+  bool _openingRoomSuggestion = false;
 
   User? _user;
   SongieMembership? _membership;
@@ -84,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _roomsSubscription = null;
     _roomsSubscriptionUid = null;
     _roomSuggestionKeys.clear();
+    _clearRoomSuggestions();
     if (!mounted) return;
 
     setState(() {
@@ -96,9 +100,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (user == null) return;
 
-    _membershipSubscription = widget.membershipRepository
-        .watchMembership(user.uid)
-        .listen(
+    _membershipSubscription =
+        widget.membershipRepository.watchMembership(user.uid).listen(
       (membership) {
         if (!mounted) return;
         setState(() {
@@ -137,6 +140,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _roomsSubscription = null;
       _roomsSubscriptionUid = null;
       _roomSuggestionKeys.clear();
+      _clearRoomSuggestions();
       return;
     }
 
@@ -145,9 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(_roomsSubscription?.cancel());
     _roomsSubscriptionUid = user.uid;
     _roomSuggestionKeys.clear();
-    _roomsSubscription = widget.roomRepository
-        .watchMyRooms(user.uid)
-        .listen(
+    _roomsSubscription = widget.roomRepository.watchMyRooms(user.uid).listen(
       (rooms) => _onMyRoomsChanged(user.uid, rooms),
       onError: (Object error) {
         debugPrint('Could not watch room suggestions: $error');
@@ -155,6 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _roomsSubscriptionUid = null;
           _roomsSubscription = null;
           _roomSuggestionKeys.clear();
+          _clearRoomSuggestions();
         }
       },
     );
@@ -169,6 +172,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _roomSuggestionKeys.removeWhere(
       (roomId, _) => !activeRoomIds.contains(roomId),
     );
+    _pendingRoomSuggestions.removeWhere(
+      (roomId, _) => !activeRoomIds.contains(roomId),
+    );
 
     for (final room in rooms) {
       final songId = room.currentSongId;
@@ -177,6 +183,9 @@ class _HomeScreenState extends State<HomeScreen> {
           : '$songId:${room.selectedAt?.microsecondsSinceEpoch ?? 0}';
       final previousKey = _roomSuggestionKeys[room.id];
       _roomSuggestionKeys[room.id] = suggestionKey;
+      if (previousKey != suggestionKey) {
+        _pendingRoomSuggestions.remove(room.id);
+      }
 
       // The first snapshot establishes the baseline for rooms that the user
       // already belongs to. Only later changes are new suggestions.
@@ -187,29 +196,100 @@ class _HomeScreenState extends State<HomeScreen> {
         continue;
       }
 
-      _notifyRoomSuggestion(room);
+      _pendingRoomSuggestions[room.id] = room;
     }
+    _refreshRoomSuggestionBanner();
   }
 
-  void _notifyRoomSuggestion(SongieRoom room) {
+  void _clearRoomSuggestions() {
+    _pendingRoomSuggestions.clear();
+    if (mounted) _refreshRoomSuggestionBanner();
+  }
+
+  void _refreshRoomSuggestionBanner() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final room = _pendingRoomSuggestions.values.firstOrNull;
+      final key =
+          room == null ? null : '${room.id}:${_roomSuggestionKeys[room.id]}';
+      if (key == _shownRoomSuggestionKey) return;
+      if (_shownRoomSuggestionKey != null) {
+        messenger.removeCurrentMaterialBanner();
+      }
+      _shownRoomSuggestionKey = key;
+      if (room == null) return;
       final songTitle = room.currentSongTitle ?? 'a song';
       final suggester = room.selectedByName ?? room.ownerName;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+      messenger.showMaterialBanner(
+        MaterialBanner(
           content: Text('$suggester suggested $songTitle in ${room.name}.'),
-          duration: const Duration(seconds: 7),
-          action: SnackBarAction(
-            label: 'Open room',
-            onPressed: () {
-              Navigator.of(context).popUntil((route) => route.isFirst);
-              _openRooms(initialJoinCode: room.id);
-            },
-          ),
+          actions: [
+            TextButton(
+              onPressed: () => _dismissRoomSuggestion(room),
+              child: const Text('Dismiss'),
+            ),
+            TextButton(
+              onPressed: () => unawaited(_openRoomSuggestion(room)),
+              child: const Text('Open song'),
+            ),
+          ],
         ),
       );
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _dismissRoomSuggestion(SongieRoom room) {
+    if (!identical(_pendingRoomSuggestions[room.id], room)) return;
+    _pendingRoomSuggestions.remove(room.id);
+    _refreshRoomSuggestionBanner();
+  }
+
+  Future<void> _openRoomSuggestion(SongieRoom room) async {
+    final uid = _user?.uid;
+    final songId = room.currentSongId;
+    if (_openingRoomSuggestion || uid == null || songId == null) return;
+    _openingRoomSuggestion = true;
+    try {
+      final songs = await widget.songRepository
+          .watchPublishedSongs(access: SongCatalogAccess.friend)
+          .first;
+      final song =
+          songs.where((candidate) => candidate.id == songId).firstOrNull;
+      if (song == null) throw StateError('This song is no longer available.');
+      if (!mounted ||
+          _user?.uid != uid ||
+          !identical(_pendingRoomSuggestions[room.id], room)) {
+        return;
+      }
+      await widget.roomRepository.markSongOpened(
+        roomCode: room.id,
+        uid: uid,
+        songId: songId,
+      );
+      if (!mounted ||
+          _user?.uid != uid ||
+          !identical(_pendingRoomSuggestions[room.id], room)) {
+        return;
+      }
+      _dismissRoomSuggestion(room);
+      unawaited(
+        Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => SongScreen(song: song, settings: widget.settings),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted && _user?.uid == uid) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open song: $error')),
+        );
+      }
+    } finally {
+      _openingRoomSuggestion = false;
+    }
   }
 
   @override
@@ -359,7 +439,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openPerformanceMode(SongieSong song) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PerformanceScreen(song: song, settings: widget.settings),
+        builder: (_) =>
+            PerformanceScreen(song: song, settings: widget.settings),
       ),
     );
   }
@@ -612,8 +693,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 TextButton(
                                                   onPressed: () =>
                                                       _openPerformanceMode(
-                                                        songForDisplay,
-                                                      ),
+                                                    songForDisplay,
+                                                  ),
                                                   child: const Text(
                                                     'Full screen',
                                                   ),
@@ -783,9 +864,7 @@ class _SongLibraryPaneState extends State<SongLibraryPane> {
                         song.title,
                         style: const TextStyle(fontWeight: FontWeight.w500),
                       ),
-                      subtitle: song.artist.isEmpty
-                          ? null
-                          : Text(song.artist),
+                      subtitle: song.artist.isEmpty ? null : Text(song.artist),
                       onTap: () => widget.onSelected(song),
                     );
                   },

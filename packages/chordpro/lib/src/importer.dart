@@ -34,7 +34,11 @@ class SongSourceImporter {
   );
   static final _tabLine = RegExp(r'^\s*[eEADGB]\s*\|');
 
-  SongSourceImportResult importSource(String input) {
+  SongSourceImportResult importSource(
+    String input, {
+    String? title,
+    String? artist,
+  }) {
     final normalized = input
         .replaceFirst('\uFEFF', '')
         .replaceAll('\r\n', '\n')
@@ -52,10 +56,14 @@ class SongSourceImporter {
       );
     }
 
-    return _convertAlignedText(normalized);
+    return _convertAlignedText(normalized, title: title, artist: artist);
   }
 
-  SongSourceImportResult _convertAlignedText(String source) {
+  SongSourceImportResult _convertAlignedText(
+    String source, {
+    String? title,
+    String? artist,
+  }) {
     final lines = source
         .split('\n')
         .map((line) => line.replaceAll('\t', '    '))
@@ -70,36 +78,37 @@ class SongSourceImporter {
     final headerMatch =
         RegExp(r'^(.+?)\s+chords\s+by\s+(.+)$', caseSensitive: false)
             .firstMatch(header);
-    if (headerMatch == null) {
+    final songTitle = _clean(title?.trim().isNotEmpty == true
+        ? title!
+        : headerMatch?.group(1) ?? '');
+    if (songTitle.isEmpty) {
       throw const FormatException(
-        'Unsupported text format. Expected a first line like '
+        'Enter a song title, or include a header like '
         '"Song Title Chords by Artist".',
       );
     }
 
-    final title = _clean(headerMatch.group(1)!);
-    final artist = _clean(headerMatch.group(2)!);
-    final firstSectionIndex = _findFirstSection(lines, firstContentIndex + 1);
-    if (firstSectionIndex < 0) {
-      throw const FormatException(
-        'No section heading found. Expected headings such as [Verse 1], '
-        '[Chorus], [Refrain], or [Bridge].',
-      );
-    }
+    final songArtist = _clean(artist?.trim().isNotEmpty == true
+        ? artist!
+        : headerMatch?.group(2) ?? '');
+    final contentStart = firstContentIndex + (headerMatch == null ? 0 : 1);
+    final firstSectionIndex =
+        headerMatch == null ? -1 : _findFirstSection(lines, contentStart);
+    final bodyStart = firstSectionIndex < 0 ? contentStart : firstSectionIndex;
 
     final output = <String>[
-      '{title: $title}',
-      '{artist: $artist}',
+      '{title: $songTitle}',
+      '{artist: $songArtist}',
     ];
-    _appendHeaderMetadata(
-      lines.sublist(firstContentIndex + 1, firstSectionIndex),
-      output,
-    );
+    if (firstSectionIndex >= 0) {
+      _appendHeaderMetadata(
+          lines.sublist(contentStart, firstSectionIndex), output);
+    }
 
     var pendingChords = <_AlignedChord>[];
     var inTabSection = false;
 
-    for (var index = firstSectionIndex; index < lines.length; index++) {
+    for (var index = bodyStart; index < lines.length; index++) {
       final line = lines[index];
 
       if (_isPageNumber(line)) continue;
@@ -137,9 +146,7 @@ class SongSourceImporter {
       }
 
       output.add(
-        pendingChords.isEmpty
-            ? line
-            : _insertChordMarkers(line, pendingChords),
+        pendingChords.isEmpty ? line : _insertChordMarkers(line, pendingChords),
       );
       pendingChords = [];
     }

@@ -28,6 +28,8 @@ class _SongImportScreenState extends State<SongImportScreen> {
   static const _maximumSourceBytes = 900000;
 
   final _textController = TextEditingController();
+  final _titleController = TextEditingController();
+  final _artistController = TextEditingController();
   SongieSong? _previewSong;
   SongSourceImportResult? _importResult;
   String? _selectedFileName;
@@ -40,7 +42,17 @@ class _SongImportScreenState extends State<SongImportScreen> {
   @override
   void dispose() {
     _textController.dispose();
+    _titleController.dispose();
+    _artistController.dispose();
     super.dispose();
+  }
+
+  void _onMetadataChanged(String _) {
+    setState(() {
+      _previewSong = null;
+      _importResult = null;
+      _errorMessage = null;
+    });
   }
 
   void _onTextChanged(String _) {
@@ -119,8 +131,11 @@ class _SongImportScreenState extends State<SongImportScreen> {
           'The pasted song text is larger than the 900 KB import limit.',
         );
       }
-      final result =
-          SongSourceImporter().importSource(_textController.text);
+      final result = SongSourceImporter().importSource(
+        _textController.text,
+        title: _titleController.text,
+        artist: _artistController.text,
+      );
       if (utf8.encode(result.source).length > _maximumSourceBytes) {
         throw const FormatException(
           'The converted song is larger than the 900 KB Firestore limit.',
@@ -213,6 +228,44 @@ class _SongImportScreenState extends State<SongImportScreen> {
     };
   }
 
+  Widget _buildSourceEditor() {
+    return TextField(
+      controller: _textController,
+      minLines: 12,
+      maxLines: 22,
+      keyboardType: TextInputType.multiline,
+      style: const TextStyle(fontFamily: 'monospace', fontSize: 14),
+      autocorrect: false,
+      enableSuggestions: false,
+      readOnly: _isSaving || _isPickingFile,
+      onChanged: _onTextChanged,
+      decoration: InputDecoration(
+        labelText: 'Song text',
+        hintText: '{title: My song}\n{artist: Artist}\n\n'
+            'Or paste a text chord sheet with chords above lyrics…',
+        alignLabelWithHint: true,
+        border: const OutlineInputBorder(),
+        suffixIcon: _textController.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear text',
+                onPressed: _isSaving
+                    ? null
+                    : () {
+                        _textController.clear();
+                        setState(() {
+                          _selectedFileName = null;
+                          _previewSong = null;
+                          _importResult = null;
+                          _errorMessage = null;
+                        });
+                      },
+                icon: const Icon(Icons.clear),
+              ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final previewSong = _previewSong;
@@ -243,44 +296,65 @@ class _SongImportScreenState extends State<SongImportScreen> {
                     ),
                     const SizedBox(height: 16),
                     TextField(
-                      controller: _textController,
-                      minLines: 12,
-                      maxLines: 22,
-                      keyboardType: TextInputType.multiline,
-                      autocorrect: false,
-                      enableSuggestions: false,
+                      controller: _titleController,
                       readOnly: _isSaving || _isPickingFile,
-                      onChanged: _onTextChanged,
-                      decoration: InputDecoration(
-                        labelText: 'Song text',
-                        hintText: '{title: My song}\n{artist: Artist}\n\n'
-                            'Or paste a text chord sheet with chords above lyrics…',
-                        alignLabelWithHint: true,
-                        border: const OutlineInputBorder(),
-                        suffixIcon: _textController.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Clear text',
-                                onPressed: _isSaving
-                                    ? null
-                                    : () {
-                                        _textController.clear();
-                                        setState(() {
-                                          _selectedFileName = null;
-                                          _previewSong = null;
-                                          _importResult = null;
-                                          _errorMessage = null;
-                                        });
-                                      },
-                                icon: const Icon(Icons.clear),
-                              ),
+                      onChanged: _onMetadataChanged,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        labelText: 'Title for plain text',
+                        hintText: 'Optional if included in the song text',
+                        border: OutlineInputBorder(),
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _artistController,
+                      readOnly: _isSaving || _isPickingFile,
+                      onChanged: _onMetadataChanged,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Artist for plain text',
+                        hintText: 'Optional',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    LayoutBuilder(
+                      builder: (context, editorConstraints) {
+                        final longestLine = _textController.text
+                            .split('\n')
+                            .map((line) => line.replaceAll('\t', '    ').length)
+                            .fold<int>(
+                                0,
+                                (length, lineLength) =>
+                                    lineLength > length ? lineLength : length);
+                        final character = TextPainter(
+                          text: const TextSpan(
+                            text: 'M',
+                            style: TextStyle(
+                                fontFamily: 'monospace', fontSize: 14),
+                          ),
+                          textDirection: Directionality.of(context),
+                          textScaler: MediaQuery.textScalerOf(context),
+                        )..layout();
+                        final editorWidth = (longestLine * character.width + 90)
+                            .clamp(editorConstraints.maxWidth, 20000.0);
+                        character.dispose();
+                        return SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: SizedBox(
+                            width: editorWidth,
+                            child: _buildSourceEditor(),
+                          ),
+                        );
+                      },
                     ),
                     if (_selectedFileName != null) ...[
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          const Icon(Icons.insert_drive_file_outlined, size: 18),
+                          const Icon(Icons.insert_drive_file_outlined,
+                              size: 18),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -299,9 +373,8 @@ class _SongImportScreenState extends State<SongImportScreen> {
                       alignment: WrapAlignment.spaceBetween,
                       children: [
                         OutlinedButton.icon(
-                          onPressed: _isPickingFile || _isSaving
-                              ? null
-                              : _pickFile,
+                          onPressed:
+                              _isPickingFile || _isSaving ? null : _pickFile,
                           icon: _isPickingFile
                               ? const SizedBox(
                                   width: 16,
@@ -333,13 +406,15 @@ class _SongImportScreenState extends State<SongImportScreen> {
                     ],
                     if (previewSong != null) ...[
                       const SizedBox(height: 28),
-                      Row(
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             'Preview',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          const SizedBox(width: 12),
                           Chip(label: Text(_formatLabel)),
                         ],
                       ),
@@ -369,6 +444,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
                       const SizedBox(height: 12),
                       DropdownButtonFormField<SongVisibility>(
                         value: _visibility,
+                        isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Visibility',
                           border: OutlineInputBorder(),
