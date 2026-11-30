@@ -18,6 +18,7 @@ import 'rooms_screen.dart';
 import 'settings_screen.dart';
 import 'sign_in_screen.dart';
 import 'song_import_screen.dart';
+import 'song_management_screen.dart';
 import 'song_reader_content.dart';
 import 'song_screen.dart';
 
@@ -253,6 +254,17 @@ class _HomeScreenState extends State<HomeScreen> {
     if (imported == true && mounted) {
       setState(_subscribeToCatalog);
     }
+  }
+
+  void _openSongManagement() {
+    if (_membership?.catalogAccess != SongCatalogAccess.admin) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SongManagementScreen(
+          songRepository: widget.songRepository,
+        ),
+      ),
+    );
   }
 
   void _openSignIn() {
@@ -496,6 +508,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   unawaited(_openSongImport());
                 } else if (action == 'members') {
                   _openMemberManagement();
+                } else if (action == 'songs') {
+                  _openSongManagement();
                 }
               },
               itemBuilder: (context) => const [
@@ -506,6 +520,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       Icon(Icons.library_add_outlined),
                       SizedBox(width: 12),
                       Text('Lied importieren'),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'songs',
+                  child: Row(
+                    children: [
+                      Icon(Icons.library_music_outlined),
+                      SizedBox(width: 12),
+                      Text('Lieder verwalten'),
                     ],
                   ),
                 ),
