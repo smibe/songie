@@ -184,7 +184,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       )
                     : Text(
                         completingLink
-                            ? 'Complete sign-in'
+                            ? 'Anmeldung abschließen'
                             : 'Anmeldelink senden',
                       ),
               ),
