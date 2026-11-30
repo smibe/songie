@@ -37,7 +37,7 @@ class FirestoreSongRepository implements SongRepository {
       throw ArgumentError.value(
         chordPro,
         'chordPro',
-        'Song source cannot be empty.',
+        'Die ChordPro-Quelle darf nicht leer sein.',
       );
     }
 
