@@ -63,7 +63,7 @@ class SongSourceImporter {
     final firstContentIndex =
         lines.indexWhere((line) => line.trim().isNotEmpty);
     if (firstContentIndex < 0) {
-      throw const FormatException('The song text is empty.');
+      throw const FormatException('Der Liedtext ist leer.');
     }
 
     final header = lines[firstContentIndex].trim();
