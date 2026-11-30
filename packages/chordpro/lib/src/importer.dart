@@ -41,7 +41,7 @@ class SongSourceImporter {
         .replaceAll('\r', '\n');
 
     if (normalized.trim().isEmpty) {
-      throw const FormatException('The song text is empty.');
+      throw const FormatException('Der Liedtext ist leer.');
     }
 
     if (_titleDirective.hasMatch(normalized)) {
@@ -72,8 +72,8 @@ class SongSourceImporter {
             .firstMatch(header);
     if (headerMatch == null) {
       throw const FormatException(
-        'Unsupported text format. Expected a first line like '
-        '"Song Title Chords by Artist".',
+        'Das Textformat wird nicht unterstützt. Erwartet wird eine erste Zeile wie '
+        '"Liedtitel Chords by Interpret".',
       );
     }
 
@@ -82,8 +82,8 @@ class SongSourceImporter {
     final firstSectionIndex = _findFirstSection(lines, firstContentIndex + 1);
     if (firstSectionIndex < 0) {
       throw const FormatException(
-        'No section heading found. Expected headings such as [Verse 1], '
-        '[Chorus], [Refrain], or [Bridge].',
+        'Es wurde keine Abschnittsüberschrift gefunden. Erwartet werden zum Beispiel [Verse 1], '
+        '[Chorus], [Refrain] oder [Bridge].',
       );
     }
 
