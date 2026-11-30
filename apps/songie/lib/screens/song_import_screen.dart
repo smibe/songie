@@ -131,7 +131,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
         id: 'song-import-preview',
         source: result.source,
       );
-      if (song.title.trim().isEmpty || song.title == 'Untitled song') {
+      if (song.title.trim().isEmpty || song.title == 'Ohne Titel') {
         throw const FormatException(
           'Es wurde kein Liedtitel gefunden. Bitte prüfe den Titel oder die erste Zeile.',
         );
@@ -380,7 +380,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
                           ),
                           DropdownMenuItem(
                             value: SongVisibility.public,
-                            child: Text('Öffentlich'),
+                            child: Text('Alle'),
                           ),
                           DropdownMenuItem(
                             value: SongVisibility.private,
