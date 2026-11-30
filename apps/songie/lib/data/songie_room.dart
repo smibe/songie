@@ -24,7 +24,7 @@ class SongieRoom {
     final participantValues = data['participantUids'];
     return SongieRoom(
       id: id,
-      name: data['name'] is String ? data['name'] as String : 'Songie room',
+      name: data['name'] is String ? data['name'] as String : 'Songie-Raum',
       ownerUid: data['ownerUid'] is String ? data['ownerUid'] as String : '',
       ownerName: data['ownerName'] is String ? data['ownerName'] as String : '',
       status: data['status'] is String ? data['status'] as String : 'closed',
