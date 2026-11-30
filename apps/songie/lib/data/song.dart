@@ -21,7 +21,7 @@ class SongieSong {
     final document = const ChordProParser().parse(source);
     return SongieSong(
       id: id,
-      title: document.title ?? 'Untitled song',
+      title: document.title ?? 'Ohne Titel',
       artist: document.artist ?? '',
       key: document.key ?? '',
       source: source,
@@ -35,7 +35,7 @@ class SongieSong {
   }) {
     final source = data['chordPro'];
     if (source is! String || source.trim().isEmpty) {
-      throw FormatException('Song $id has no valid chordPro source.');
+      throw FormatException('Das Lied $id enthält keine gültige ChordPro-Quelle.');
     }
 
     final parsed = const ChordProParser().parse(source);
