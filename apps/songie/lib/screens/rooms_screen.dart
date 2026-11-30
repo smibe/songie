@@ -58,15 +58,15 @@ class _RoomsScreenState extends State<RoomsScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Create a room'),
+        title: const Text('Raum erstellen'),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLength: 60,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(
-            labelText: 'Room name',
-            hintText: 'e.g. Campfire songs',
+            labelText: 'Raumname',
+            hintText: 'z. B. Lagerfeuerlieder',
             border: OutlineInputBorder(),
           ),
           onSubmitted: (value) =>
@@ -75,11 +75,11 @@ class _RoomsScreenState extends State<RoomsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: const Text('Abbrechen'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('Create'),
+            child: const Text('Erstellen'),
           ),
         ],
       ),
@@ -98,7 +98,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
       if (!mounted) return;
       await _openRoom(code);
     } catch (error) {
-      _showError('Could not create room: $error');
+      _showError('Der Raum konnte nicht erstellt werden: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -109,7 +109,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
     final code = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Join a room'),
+        title: const Text('Einem Raum beitreten'),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -117,8 +117,8 @@ class _RoomsScreenState extends State<RoomsScreen> {
           textCapitalization: TextCapitalization.characters,
           autocorrect: false,
           decoration: const InputDecoration(
-            labelText: 'Invitation code',
-            hintText: '8 characters',
+            labelText: 'Einladungscode',
+            hintText: '8 Zeichen',
             border: OutlineInputBorder(),
           ),
           onSubmitted: (value) => Navigator.of(context).pop(value),
@@ -130,7 +130,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Join'),
+            child: const Text('Beitreten'),
           ),
         ],
       ),
@@ -164,7 +164,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
           .replaceAll(RegExp(r'[^A-Z0-9]'), '');
       await _openRoom(normalizedCode);
     } catch (error) {
-      _showError('Could not join room: $error');
+      _showError('Der Raum konnte nicht betreten werden: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -196,7 +196,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Singing rooms')),
+      appBar: AppBar(title: const Text('Singräume')),
       body: StreamBuilder<List<SongieRoom>>(
         stream: _roomsStream,
         builder: (context, snapshot) {
@@ -204,7 +204,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('Could not load rooms: ${snapshot.error}'),
+                child: Text('Die Räume konnten nicht geladen werden: ${snapshot.error}'),
               ),
             );
           }
@@ -217,24 +217,24 @@ class _RoomsScreenState extends State<RoomsScreen> {
             padding: const EdgeInsets.all(20),
             children: [
               Text(
-                'Sing together',
+                'Gemeinsam singen',
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 8),
               const Text(
-                'Create a room for your group or join one with an invitation code. The room owner chooses the next song; everyone opens it on their own device.',
+                'Erstelle einen Raum für eure Gruppe oder tritt einem Raum mit Einladungscode bei. Der Raumbesitzer wählt das nächste Lied aus. Jeder öffnet es auf dem eigenen Gerät.',
               ),
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: _busy ? null : _createRoom,
                 icon: const Icon(Icons.add),
-                label: const Text('Create room'),
+                label: const Text('Raum erstellen'),
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _showJoinDialog,
                 icon: const Icon(Icons.login),
-                label: const Text('Join with code'),
+                label: const Text('Mit Code beitreten'),
               ),
               if (_busy) ...[
                 const SizedBox(height: 16),
@@ -242,7 +242,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
               ],
               const SizedBox(height: 28),
               Text(
-                'My rooms',
+                'Meine Räume',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
@@ -250,7 +250,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
                   child: Text(
-                    'You are not in an active room yet.',
+                    'Du bist noch in keinem aktiven Raum.',
                     textAlign: TextAlign.center,
                   ),
                 )
@@ -263,7 +263,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
                       ),
                       title: Text(room.name),
                       subtitle: Text(
-                        '${room.participantUids.length} participants'
+                        '${room.participantUids.length} Teilnehmer'
                         '${room.currentSongTitle == null ? '' : ' · ${room.currentSongTitle}'}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
