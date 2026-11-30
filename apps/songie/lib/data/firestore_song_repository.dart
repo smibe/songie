@@ -121,7 +121,7 @@ class FirestoreSongRepository implements SongRepository {
 }
 
 String _songTitleSearchValue(String title) {
-  return title.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), ' ')
+  return title.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ')
       .replaceAll('ä', 'a')
       .replaceAll('ö', 'o')
       .replaceAll('ü', 'u')
