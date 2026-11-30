@@ -1,5 +1,3 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -27,6 +25,21 @@ class _SongRepository implements SongRepository {
     savedTitle = title;
     savedArtist = artist;
     savedSource = chordPro;
+  }
+
+  @override
+  Future<void> updateSong({
+    required String id,
+    required String title,
+    required String artist,
+    required SongVisibility visibility,
+  }) async {
+    throw UnimplementedError('updateSong is not used by this test.');
+  }
+
+  @override
+  Future<void> deleteSong({required String id}) async {
+    throw UnimplementedError('deleteSong is not used by this test.');
   }
 
   @override
