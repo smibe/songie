@@ -317,7 +317,7 @@ class _RoomScreenState extends State<RoomScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const Text('Abbrechen'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -349,7 +349,7 @@ class _RoomScreenState extends State<RoomScreen> {
         }
         if (!roomSnapshot.hasData) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Room')),
+            appBar: AppBar(title: const Text('Raum')),
             body: const Center(child: CircularProgressIndicator()),
           );
         }
@@ -357,7 +357,7 @@ class _RoomScreenState extends State<RoomScreen> {
         final room = roomSnapshot.data;
         if (room == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Room')),
+            appBar: AppBar(title: const Text('Raum')),
             body: const Center(child: Text('Diesen Raum gibt es nicht mehr.')),
           );
         }
@@ -394,7 +394,7 @@ class _RoomScreenState extends State<RoomScreen> {
             title: Text(room.name),
             actions: [
               IconButton(
-                tooltip: 'Invite people',
+                tooltip: 'Personen einladen',
                 onPressed: () => _showInvitation(room),
                 icon: const Icon(Icons.qr_code_2),
               ),
@@ -502,7 +502,7 @@ class _RoomScreenState extends State<RoomScreen> {
                               icon: const Icon(Icons.library_music_outlined),
                               label: Text(
                                 room.currentSongId == null
-                                    ? 'Choose song'
+                                    ? 'Lied auswählen'
                                     : 'Lied ändern',
                               ),
                             ),
