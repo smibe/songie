@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../data/song.dart';
 import '../settings/songie_settings.dart';
 import '../widgets/chord_lyric_line.dart';
-
 String _localizedSectionLabel(String label) {
   final value = label.trim();
   final verse = RegExp(r'^verse\b(.*)
@@ -316,6 +315,7 @@ class SongReaderContent extends StatelessWidget {
   if (value.toLowerCase() == 'tab') return 'Tabulatur';
   return value;
 }
+
 
 class SongReaderContent extends StatelessWidget {
   const SongReaderContent({
