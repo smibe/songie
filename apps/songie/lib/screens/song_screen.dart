@@ -30,11 +30,11 @@ class SongScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Song'),
+        title: const Text('Lied'),
         actions: [
           TextButton(
             onPressed: () => _openPerformanceMode(context),
-            child: const Text('Full screen'),
+            child: const Text('Vollbild'),
           ),
         ],
       ),
@@ -153,14 +153,14 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                           animation: widget.settings,
                           builder: (context, _) => Text(
                             widget.settings.showChords
-                                ? 'Chords on'
-                                : 'Chords off',
+                                ? 'Akkorde an'
+                                : 'Akkorde aus',
                           ),
                         ),
                       ),
                       TextButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('Exit'),
+                        child: const Text('Beenden'),
                       ),
                     ],
                   ),

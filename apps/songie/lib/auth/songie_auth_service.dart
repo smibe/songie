@@ -65,13 +65,13 @@ class SongieAuthService {
   Future<void> sendSignInLink(String email) async {
     if (!kIsWeb) {
       throw UnsupportedError(
-        'Passwordless email-link sign-in is currently available in the web app.',
+        'Die Anmeldung per E-Mail-Link ohne Passwort ist derzeit nur in der Web-App verfügbar.',
       );
     }
 
     final normalizedEmail = email.trim().toLowerCase();
     if (normalizedEmail.isEmpty || !normalizedEmail.contains('@')) {
-      throw const FormatException('Please enter a valid email address.');
+      throw const FormatException('Bitte gib eine gültige E-Mail-Adresse ein.');
     }
 
     final preferences = await SharedPreferences.getInstance();
@@ -97,12 +97,12 @@ class SongieAuthService {
   /// different device/browser. In that case the sign-in screen asks for it.
   Future<UserCredential> completeSignIn(String email) async {
     if (!isEmailSignInLink) {
-      throw StateError('The current page does not contain a Songie sign-in link.');
+      throw StateError('Die aktuelle Seite enthält keinen Songie-Anmeldelink.');
     }
 
     final normalizedEmail = email.trim().toLowerCase();
     if (normalizedEmail.isEmpty || !normalizedEmail.contains('@')) {
-      throw const FormatException('Please enter the email address that received the link.');
+      throw const FormatException('Bitte gib die E-Mail-Adresse ein, an die der Link geschickt wurde.');
     }
 
     final credential = await _auth.signInWithEmailLink(

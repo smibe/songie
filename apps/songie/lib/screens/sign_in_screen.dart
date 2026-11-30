@@ -54,7 +54,7 @@ class _SignInScreenState extends State<SignInScreen> {
       setState(() {
         _linkSent = true;
         _message =
-            'We sent you a sign-in link. Open it in this browser to complete sign-in.';
+            'Wir haben dir einen Anmeldelink geschickt. Öffne ihn in diesem Browser, um die Anmeldung abzuschließen.';
       });
     } on FirebaseAuthException catch (error) {
       _showError(_friendlyAuthError(error));
@@ -102,14 +102,14 @@ class _SignInScreenState extends State<SignInScreen> {
 
   String _friendlyAuthError(FirebaseAuthException error) {
     return switch (error.code) {
-      'invalid-email' => 'Please enter a valid email address.',
+      'invalid-email' => 'Bitte gib eine gültige E-Mail-Adresse ein.',
       'invalid-action-code' || 'expired-action-code' =>
-        'This sign-in link is invalid or has expired. Request a new one.',
-      'user-disabled' => 'This account has been disabled.',
-      'too-many-requests' => 'Too many attempts. Please try again later.',
+        'Dieser Anmeldelink ist ungültig oder abgelaufen. Fordere einen neuen Link an.',
+      'user-disabled' => 'Dieses Konto wurde deaktiviert.',
+      'too-many-requests' => 'Zu viele Versuche. Bitte versuche es später erneut.',
       'unauthorized-continue-uri' || 'unauthorized-domain' =>
-        'The Songie domain is not authorized in Firebase Authentication settings.',
-      _ => error.message ?? 'Sign-in failed. Please try again.',
+        'Die Songie-Domain ist in den Firebase-Authentifizierungseinstellungen nicht freigegeben.',
+      _ => error.message ?? 'Die Anmeldung ist fehlgeschlagen. Bitte versuche es erneut.',
     };
   }
 
@@ -118,7 +118,7 @@ class _SignInScreenState extends State<SignInScreen> {
     final completingLink = _completingLink;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sign in to Songie')),
+      appBar: AppBar(title: const Text('Bei Songie anmelden')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
@@ -127,14 +127,14 @@ class _SignInScreenState extends State<SignInScreen> {
             padding: const EdgeInsets.all(24),
             children: [
               Text(
-                completingLink ? 'Complete sign-in' : 'Sign in without a password',
+                completingLink ? 'Anmeldung abschließen' : 'Ohne Passwort anmelden',
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 12),
               Text(
                 completingLink
-                    ? 'Enter the email address that received this sign-in link.'
-                    : 'Enter your email address. We will send you a one-time sign-in link.',
+                    ? 'Gib die E-Mail-Adresse ein, an die dieser Anmeldelink geschickt wurde.'
+                    : 'Gib deine E-Mail-Adresse ein. Wir schicken dir einen einmalig verwendbaren Anmeldelink.',
               ),
               const SizedBox(height: 24),
               TextField(
@@ -144,7 +144,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.email],
                 decoration: const InputDecoration(
-                  labelText: 'Email address',
+                  labelText: 'E-Mail-Adresse',
                   border: OutlineInputBorder(),
                 ),
                 onSubmitted: (_) {
@@ -184,14 +184,14 @@ class _SignInScreenState extends State<SignInScreen> {
                       )
                     : Text(
                         completingLink
-                            ? 'Complete sign-in'
-                            : 'Send sign-in link',
+                            ? 'Anmeldung abschließen'
+                            : 'Anmeldelink senden',
                       ),
               ),
               if (_forceRequestLink && _error != null) ...[
                 const SizedBox(height: 8),
                 const Text(
-                  'The old link has been used or expired. Request a fresh link and open the newest email.',
+                  'Der bisherige Link wurde bereits verwendet oder ist abgelaufen. Fordere einen neuen Link an und öffne die neueste E-Mail.',
                 ),
               ],
               if (_linkSent && !completingLink) ...[
@@ -202,7 +202,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     _message = null;
                     _error = null;
                   }),
-                  child: const Text('Use another email address'),
+                  child: const Text('Andere E-Mail-Adresse verwenden'),
                 ),
               ],
             ],

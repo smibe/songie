@@ -12,7 +12,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: const Text('Einstellungen')),
       body: AnimatedBuilder(
         animation: settings,
         builder: (context, _) {
@@ -23,9 +23,9 @@ class SettingsScreen extends StatelessWidget {
                   horizontal: 24,
                   vertical: 8,
                 ),
-                title: const Text('Show guitar chords'),
+                title: const Text('Gitarrenakkorde anzeigen'),
                 subtitle: const Text(
-                  'Display chord symbols above the lyrics.',
+                  'Akkordsymbole über dem Liedtext anzeigen.',
                 ),
                 value: settings.showChords,
                 onChanged: (value) {
@@ -37,7 +37,7 @@ class SettingsScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
                 child: Row(
                   children: [
-                    const Expanded(child: Text('Lyrics text size')),
+                    const Expanded(child: Text('Schriftgröße des Liedtexts')),
                     Text(settings.lyricsFontSize.round().toString()),
                   ],
                 ),

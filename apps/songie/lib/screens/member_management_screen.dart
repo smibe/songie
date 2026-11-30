@@ -48,19 +48,19 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Change user role?'),
+        title: const Text('Benutzerrolle ändern?'),
         content: Text(
-          'Set the role of $name to "${newRole.label}"? '
-          'This changes which songs the user can access.',
+          'Die Rolle von $name auf „${newRole.label}“ setzen? '
+          'Damit ändert sich, auf welche Lieder der Benutzer zugreifen kann.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const Text('Abbrechen'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Change role'),
+            child: const Text('Rolle ändern'),
           ),
         ],
       ),
@@ -79,12 +79,12 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Role updated for $name.')),
+        SnackBar(content: Text('Die Rolle von $name wurde geändert.')),
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not update role: $error')),
+        SnackBar(content: Text('Die Rolle konnte nicht geändert werden: $error')),
       );
     } finally {
       if (mounted) setState(() => _savingUid = null);
@@ -96,7 +96,7 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
     final query = _query.trim().toLowerCase();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Manage users')),
+      appBar: AppBar(title: const Text('Benutzer verwalten')),
       body: StreamBuilder<List<SongieMembership>>(
         stream: _membersStream,
         builder: (context, snapshot) {
@@ -104,7 +104,7 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('Could not load users: ${snapshot.error}'),
+                child: Text('Die Benutzer konnten nicht geladen werden: ${snapshot.error}'),
               ),
             );
           }
@@ -132,12 +132,12 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
                   controller: _searchController,
                   onChanged: (value) => setState(() => _query = value),
                   decoration: InputDecoration(
-                    hintText: 'Search by name or email',
+                    hintText: 'Nach Name oder E-Mail suchen',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Clear search',
+                            tooltip: 'Suche löschen',
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _query = '');
@@ -156,14 +156,14 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '${members.length} registered users',
+                    '${members.length} registrierte Benutzer',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
               ),
               Expanded(
                 child: visibleMembers.isEmpty
-                    ? const Center(child: Text('No matching users.'))
+                    ? const Center(child: Text('Keine passenden Benutzer gefunden.'))
                     : ListView.separated(
                         itemCount: visibleMembers.length,
                         separatorBuilder: (_, __) =>
@@ -173,7 +173,7 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
                           final isCurrentUser =
                               member.uid == widget.currentUid;
                           final name = member.displayName.trim().isEmpty
-                              ? 'Name not provided'
+                              ? 'Kein Name angegeben'
                               : member.displayName;
 
                           return ListTile(
@@ -184,7 +184,7 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
                             ),
                             subtitle: Text(
                               member.email.isEmpty
-                                  ? 'Email unavailable'
+                                  ? 'E-Mail-Adresse nicht verfügbar'
                                   : member.email,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

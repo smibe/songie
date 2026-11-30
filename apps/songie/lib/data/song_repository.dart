@@ -21,4 +21,15 @@ abstract interface class SongRepository {
     required bool published,
     required SongVisibility visibility,
   });
+
+  /// Updates a song's catalog metadata without rewriting its ChordPro source.
+  Future<void> updateSong({
+    required String id,
+    required String title,
+    required String artist,
+    required SongVisibility visibility,
+  });
+
+  /// Permanently removes a song from the shared catalog.
+  Future<void> deleteSong({required String id});
 }

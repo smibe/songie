@@ -42,7 +42,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     final name = _nameController.text.trim();
     if (name.length < 2 || name.length > 80) {
       setState(() {
-        _error = 'Please enter a name between 2 and 80 characters.';
+        _error = 'Bitte gib einen Namen mit 2 bis 80 Zeichen ein.';
       });
       return;
     }
@@ -66,7 +66,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         _busy = false;
         _error = error is FormatException
             ? error.message.toString()
-            : 'Could not save your profile: $error';
+            : 'Dein Profil konnte nicht gespeichert werden: $error';
       });
     }
   }
@@ -86,12 +86,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Complete your profile',
+                    'Profil vervollständigen',
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Please enter your name so the Songie administrators know who is requesting access. Your account will not receive friend or admin access automatically.',
+                    'Bitte gib deinen Namen ein, damit die Songie-Administratoren wissen, wer Zugriff anfragt. Dein Konto erhält dadurch nicht automatisch die Berechtigung als Freund oder Admin.',
                   ),
                   const SizedBox(height: 20),
                   Text(
@@ -107,8 +107,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     textInputAction: TextInputAction.done,
                     maxLength: 80,
                     decoration: const InputDecoration(
-                      labelText: 'Your name',
-                      hintText: 'First and last name',
+                      labelText: 'Dein Name',
+                      hintText: 'Vor- und Nachname',
                       border: OutlineInputBorder(),
                     ),
                     onSubmitted: (_) {
@@ -133,7 +133,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Save profile'),
+                        : const Text('Profil speichern'),
                   ),
                 ],
               ),
