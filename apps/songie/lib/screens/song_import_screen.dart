@@ -336,7 +336,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
                       Row(
                         children: [
                           Text(
-                            'Preview',
+                            'Vorschau',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const SizedBox(width: 12),
@@ -422,7 +422,7 @@ class _SongImportScreenState extends State<SongImportScreen> {
                               )
                             : const Icon(Icons.library_add_check),
                         label: Text(
-                          _isSaving ? 'Wird importiert …' : 'Import song',
+                          _isSaving ? 'Wird importiert …' : 'Lied importieren',
                         ),
                       ),
                     ],
