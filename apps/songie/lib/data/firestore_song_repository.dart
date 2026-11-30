@@ -21,15 +21,7 @@ class FirestoreSongRepository implements SongRepository {
     required bool published,
     required SongVisibility visibility,
   }) async {
-    final normalizedTitle = title.trim().toLowerCase().replaceAll(
-          RegExp(r'\s+'),
-          ' ',
-        );
-    final slugTitle = normalizedTitle
-        .replaceAll('ä', 'a')
-        .replaceAll('ö', 'o')
-        .replaceAll('ü', 'u')
-        .replaceAll('ß', 'ss');
+    final slugTitle = _songTitleSearchValue(title);
     final documentId = slugTitle
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-+|-+$'), '');
@@ -72,6 +64,33 @@ class FirestoreSongRepository implements SongRepository {
     });
   }
 
+
+  @override
+  Future<void> updateSong({
+    required String id,
+    required String title,
+    required String artist,
+    required SongVisibility visibility,
+  }) async {
+    final normalizedTitle = title.trim();
+    if (normalizedTitle.isEmpty) {
+      throw ArgumentError.value(title, 'title', 'Song title cannot be empty.');
+    }
+
+    await _firestore.collection(collectionName).doc(id).update({
+      'title': normalizedTitle,
+      'artist': artist.trim(),
+      'titleSearch': _songTitleSearchValue(normalizedTitle),
+      'visibility': visibility.firestoreValue,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
+  Future<void> deleteSong({required String id}) {
+    return _firestore.collection(collectionName).doc(id).delete();
+  }
+
   @override
   Stream<List<SongieSong>> watchPublishedSongs({
     required SongCatalogAccess access,
@@ -99,4 +118,12 @@ class FirestoreSongRepository implements SongRepository {
               );
             }).toList(growable: false));
   }
+}
+
+String _songTitleSearchValue(String title) {
+  return title.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), ' ')
+      .replaceAll('ä', 'a')
+      .replaceAll('ö', 'o')
+      .replaceAll('ü', 'u')
+      .replaceAll('ß', 'ss');
 }
