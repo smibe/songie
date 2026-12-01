@@ -534,7 +534,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return Material(
-      color: const Color(0xFFF1F1F1),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         child: Row(
@@ -566,7 +566,7 @@ class _HomeScreenState extends State<HomeScreen> {
         : 'Der Songie-Zugriff konnte nicht geprüft werden: $_membershipError';
 
     return Material(
-      color: const Color(0xFFF1F1F1),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         child: Row(
@@ -796,7 +796,7 @@ class _CatalogErrorView extends StatelessWidget {
               SelectableText(
                 error.toString(),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.grey, fontSize: 12),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
               ),
             const SizedBox(height: 16),
             OutlinedButton(
