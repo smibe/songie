@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../data/song.dart';
 import '../data/song_repository.dart';
@@ -82,7 +81,6 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
 
   Future<void> _enterPerformanceMode() async {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    await WakelockPlus.enable();
   }
 
   void _scheduleControlsHide() {
@@ -102,7 +100,6 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
   void dispose() {
     _hideControlsTimer?.cancel();
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
-    unawaited(WakelockPlus.disable());
     super.dispose();
   }
 
@@ -128,7 +125,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                 top: 8,
                 right: 12,
                 child: Material(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.surface,
                   elevation: 2,
                   borderRadius: BorderRadius.circular(8),
                   child: Row(
