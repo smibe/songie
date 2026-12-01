@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// User-configurable display preferences.
@@ -7,6 +7,8 @@ class SongieSettings extends ChangeNotifier {
 
   static const _showChordsKey = 'showGuitarChords';
   static const _lyricsFontSizeKey = 'lyricsFontSize';
+  static const _themeModeKey = 'themeMode';
+  static const _keepScreenOnKey = 'keepScreenOnWhileReading';
   static const minLyricsFontSize = 16.0;
   static const maxLyricsFontSize = 36.0;
   static const defaultLyricsFontSize = 24.0;
@@ -15,9 +17,13 @@ class SongieSettings extends ChangeNotifier {
 
   bool _showChords = true;
   double _lyricsFontSize = defaultLyricsFontSize;
+  ThemeMode _themeMode = ThemeMode.system;
+  bool _keepScreenOnWhileReading = true;
 
   bool get showChords => _showChords;
   double get lyricsFontSize => _lyricsFontSize;
+  ThemeMode get themeMode => _themeMode;
+  bool get keepScreenOnWhileReading => _keepScreenOnWhileReading;
 
   static Future<SongieSettings> load() async {
     final preferences = SharedPreferencesAsync();
@@ -27,6 +33,13 @@ class SongieSettings extends ChangeNotifier {
     settings._lyricsFontSize =
         await preferences.getDouble(_lyricsFontSizeKey) ??
         defaultLyricsFontSize;
+    settings._themeMode = switch (await preferences.getString(_themeModeKey)) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+    settings._keepScreenOnWhileReading =
+        await preferences.getBool(_keepScreenOnKey) ?? true;
     return settings;
   }
 
@@ -44,5 +57,24 @@ class SongieSettings extends ChangeNotifier {
     _lyricsFontSize = clamped;
     notifyListeners();
     await _preferences.setDouble(_lyricsFontSizeKey, clamped);
+  }
+
+  Future<void> setThemeMode(ThemeMode value) async {
+    if (_themeMode == value) return;
+    _themeMode = value;
+    notifyListeners();
+    final storedValue = switch (value) {
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+    };
+    await _preferences.setString(_themeModeKey, storedValue);
+  }
+
+  Future<void> setKeepScreenOnWhileReading(bool value) async {
+    if (_keepScreenOnWhileReading == value) return;
+    _keepScreenOnWhileReading = value;
+    notifyListeners();
+    await _preferences.setBool(_keepScreenOnKey, value);
   }
 }
