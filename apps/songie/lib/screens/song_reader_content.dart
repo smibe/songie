@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:chordpro/chordpro.dart';
 import 'package:flutter/material.dart';
 
 import '../data/song.dart';
 import '../data/song_repository.dart';
 import '../settings/songie_settings.dart';
+import '../services/songie_screen_wake_lock.dart';
 import '../widgets/chord_lyric_line.dart';
 
 String _localizedSectionLabel(String label) {
@@ -43,8 +46,10 @@ class SongReaderContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: settings,
+    return _SongReaderWakeLock(
+      settings: settings,
+      child: AnimatedBuilder(
+        animation: settings,
       builder: (context, _) {
         final fontSize =
             settings.lyricsFontSize * (performanceMode ? 1.12 : 1.0);
@@ -58,7 +63,7 @@ class SongReaderContent extends StatelessWidget {
               song.title,
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF202020),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
             ),
             if (song.artist.isNotEmpty) ...[
@@ -66,7 +71,7 @@ class SongReaderContent extends StatelessWidget {
               Text(
                 song.artist,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: const Color(0xFF666666),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
               ),
             ],
@@ -87,7 +92,7 @@ class SongReaderContent extends StatelessWidget {
                     _localizedSectionLabel(section.label!),
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFF777777),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                   ),
                 ),
@@ -103,9 +108,81 @@ class SongReaderContent extends StatelessWidget {
             ],
           ],
         );
-      },
+        },
+      ),
     );
   }
+}
+
+class _SongReaderWakeLock extends StatefulWidget {
+  const _SongReaderWakeLock({
+    required this.settings,
+    required this.child,
+  });
+
+  final SongieSettings settings;
+  final Widget child;
+
+  @override
+  State<_SongReaderWakeLock> createState() => _SongReaderWakeLockState();
+}
+
+class _SongReaderWakeLockState extends State<_SongReaderWakeLock>
+    with WidgetsBindingObserver {
+  final Object _readerToken = Object();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.settings.addListener(_onSettingsChanged);
+    unawaited(
+      SongieScreenWakeLock.attach(
+        _readerToken,
+        enabled: widget.settings.keepScreenOnWhileReading,
+      ),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _SongReaderWakeLock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.settings != widget.settings) {
+      oldWidget.settings.removeListener(_onSettingsChanged);
+      widget.settings.addListener(_onSettingsChanged);
+      unawaited(
+        SongieScreenWakeLock.updatePreference(
+          widget.settings.keepScreenOnWhileReading,
+        ),
+      );
+    }
+  }
+
+  void _onSettingsChanged() {
+    unawaited(
+      SongieScreenWakeLock.updatePreference(
+        widget.settings.keepScreenOnWhileReading,
+      ),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(SongieScreenWakeLock.refresh());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.settings.removeListener(_onSettingsChanged);
+    unawaited(SongieScreenWakeLock.detach(_readerToken));
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class SongFeedbackPanel extends StatelessWidget {
