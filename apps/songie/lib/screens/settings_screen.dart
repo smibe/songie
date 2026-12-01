@@ -60,7 +60,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 title: const Text('Bildschirm beim Lesen anlassen'),
                 subtitle: const Text(
-                  'Der Bildschirm bleibt eingeschaltet, solange ein Lied geöffnet ist.',
+                  'Der Bildschirm bleibt eingeschaltet, solange ein Lied geöffnet ist und Browser sowie Gerät dies unterstützen.',
                 ),
                 value: settings.keepScreenOnWhileReading,
                 onChanged: (value) {
