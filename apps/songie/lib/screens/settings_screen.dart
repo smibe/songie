@@ -18,6 +18,56 @@ class SettingsScreen extends StatelessWidget {
         builder: (context, _) {
           return ListView(
             children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(24, 24, 24, 8),
+                child: Text(
+                  'Darstellung',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      label: Text('System'),
+                      icon: Icon(Icons.settings_brightness_outlined),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      label: Text('Hell'),
+                      icon: Icon(Icons.light_mode_outlined),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      label: Text('Dunkel'),
+                      icon: Icon(Icons.dark_mode_outlined),
+                    ),
+                  ],
+                  selected: {settings.themeMode},
+                  onSelectionChanged: (selection) {
+                    unawaited(settings.setThemeMode(selection.first));
+                  },
+                ),
+              ),
+              const Divider(height: 32),
+              SwitchListTile.adaptive(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 8,
+                ),
+                title: const Text('Bildschirm beim Lesen anlassen'),
+                subtitle: const Text(
+                  'Der Bildschirm bleibt eingeschaltet, solange ein Lied geöffnet ist.',
+                ),
+                value: settings.keepScreenOnWhileReading,
+                onChanged: (value) {
+                  unawaited(settings.setKeepScreenOnWhileReading(value));
+                },
+              ),
+              const Divider(height: 1),
               SwitchListTile.adaptive(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 24,
