@@ -287,6 +287,7 @@ class _HomeScreenState extends State<HomeScreen> {
               songRepository: widget.songRepository,
               userId: uid,
             ),
+          ),
         ),
       );
     } catch (error) {
