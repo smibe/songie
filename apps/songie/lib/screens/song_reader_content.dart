@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../data/song.dart';
 import '../data/song_repository.dart';
-import '../settings/songie_settings.dart';
 import '../services/songie_screen_wake_lock.dart';
+import '../settings/songie_settings.dart';
 import '../widgets/chord_lyric_line.dart';
 
 String _localizedSectionLabel(String label) {
@@ -50,7 +50,7 @@ class SongReaderContent extends StatelessWidget {
       settings: settings,
       child: AnimatedBuilder(
         animation: settings,
-      builder: (context, _) {
+        builder: (context, _) {
         final fontSize =
             settings.lyricsFontSize * (performanceMode ? 1.12 : 1.0);
         return ListView(
