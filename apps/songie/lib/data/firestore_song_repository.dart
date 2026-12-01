@@ -58,6 +58,8 @@ class FirestoreSongRepository implements SongRepository {
         'published': published,
         'visibility': visibility.firestoreValue,
         'schemaVersion': 1,
+        'ratingCount': 0,
+        'ratingSum': 0,
         'createdAt': now,
         'updatedAt': now,
       });
@@ -83,6 +85,88 @@ class FirestoreSongRepository implements SongRepository {
       'titleSearch': _songTitleSearchValue(normalizedTitle),
       'visibility': visibility.firestoreValue,
       'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
+  Stream<Map<String, SongPreference>> watchMySongPreferences({
+    required String uid,
+  }) {
+    return _firestore
+        .collection('members')
+        .doc(uid)
+        .collection('songPreferences')
+        .snapshots()
+        .map((snapshot) => {
+              for (final document in snapshot.docs)
+                document.id: SongPreference.fromFirestore(document.data()),
+            });
+  }
+
+  @override
+  Future<void> setMySongRating({
+    required String uid,
+    required String songId,
+    required int? rating,
+  }) {
+    if (rating != null && (rating < 1 || rating > 5)) {
+      throw ArgumentError.value(rating, 'rating', 'Bewertung muss 1 bis 5 sein.');
+    }
+    return _updateMySongPreference(
+      uid: uid,
+      songId: songId,
+      updateRating: true,
+      rating: rating,
+    );
+  }
+
+  @override
+  Future<void> setMySongHidden({
+    required String uid,
+    required String songId,
+    required bool hidden,
+  }) {
+    return _updateMySongPreference(
+      uid: uid,
+      songId: songId,
+      updateHidden: true,
+      hidden: hidden,
+    );
+  }
+
+  Future<void> _updateMySongPreference({
+    required String uid,
+    required String songId,
+    bool updateRating = false,
+    int? rating,
+    bool updateHidden = false,
+    bool? hidden,
+  }) async {
+    final reference = _firestore
+        .collection('members')
+        .doc(uid)
+        .collection('songPreferences')
+        .doc(songId);
+
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(reference);
+      final current = snapshot.data() ?? const <String, dynamic>{};
+      final currentPreference = SongPreference.fromFirestore(current);
+      final nextRating =
+          updateRating ? rating : currentPreference.rating;
+      final nextHidden =
+          updateHidden ? hidden ?? false : currentPreference.hidden;
+
+      if (nextRating == null && !nextHidden) {
+        if (snapshot.exists) transaction.delete(reference);
+        return;
+      }
+
+      transaction.set(reference, {
+        'rating': nextRating,
+        'hidden': nextHidden,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     });
   }
 

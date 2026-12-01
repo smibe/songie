@@ -38,6 +38,26 @@ class _SongRepository implements SongRepository {
   }
 
   @override
+  Stream<Map<String, SongPreference>> watchMySongPreferences({
+    required String uid,
+  }) =>
+      Stream.value(const {});
+
+  @override
+  Future<void> setMySongRating({
+    required String uid,
+    required String songId,
+    required int? rating,
+  }) async {}
+
+  @override
+  Future<void> setMySongHidden({
+    required String uid,
+    required String songId,
+    required bool hidden,
+  }) async {}
+
+  @override
   Future<void> deleteSong({required String id}) async {
     throw UnimplementedError('deleteSong is not used by this test.');
   }

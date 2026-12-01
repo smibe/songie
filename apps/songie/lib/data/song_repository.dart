@@ -30,6 +30,25 @@ abstract interface class SongRepository {
     required SongVisibility visibility,
   });
 
+  /// Watches the current user's private song preferences, keyed by song ID.
+  Stream<Map<String, SongPreference>> watchMySongPreferences({
+    required String uid,
+  });
+
+  /// Sets or clears the current user's 1–5 star rating for a song.
+  Future<void> setMySongRating({
+    required String uid,
+    required String songId,
+    required int? rating,
+  });
+
+  /// Adds or removes a song from the current user's hidden list.
+  Future<void> setMySongHidden({
+    required String uid,
+    required String songId,
+    required bool hidden,
+  });
+
   /// Permanently removes a song from the shared catalog.
   Future<void> deleteSong({required String id});
 }

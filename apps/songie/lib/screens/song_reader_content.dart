@@ -2,6 +2,7 @@ import 'package:chordpro/chordpro.dart';
 import 'package:flutter/material.dart';
 
 import '../data/song.dart';
+import '../data/song_repository.dart';
 import '../settings/songie_settings.dart';
 import '../widgets/chord_lyric_line.dart';
 
@@ -9,8 +10,12 @@ String _localizedSectionLabel(String label) {
   final value = label.trim();
   final lower = value.toLowerCase();
   if (lower.startsWith('verse')) return 'Strophe${value.substring(5)}';
-  if (lower.startsWith('pre-chorus')) return 'Vorrefrain${value.substring(10)}';
-  if (lower.startsWith('pre chorus')) return 'Vorrefrain${value.substring(10)}';
+  if (lower.startsWith('pre-chorus')) {
+    return 'Vorrefrain${value.substring(10)}';
+  }
+  if (lower.startsWith('pre chorus')) {
+    return 'Vorrefrain${value.substring(10)}';
+  }
   if (lower.startsWith('chorus')) return 'Refrain${value.substring(6)}';
   if (lower.startsWith('refrain')) return 'Refrain${value.substring(7)}';
   if (lower.startsWith('interlude')) {
@@ -24,12 +29,16 @@ class SongReaderContent extends StatelessWidget {
   const SongReaderContent({
     required this.song,
     required this.settings,
+    this.songRepository,
+    this.userId,
     this.performanceMode = false,
     super.key,
   });
 
   final SongieSong song;
   final SongieSettings settings;
+  final SongRepository? songRepository;
+  final String? userId;
   final bool performanceMode;
 
   @override
@@ -37,8 +46,8 @@ class SongReaderContent extends StatelessWidget {
     return AnimatedBuilder(
       animation: settings,
       builder: (context, _) {
-        final fontSize = settings.lyricsFontSize *
-            (performanceMode ? 1.12 : 1.0);
+        final fontSize =
+            settings.lyricsFontSize * (performanceMode ? 1.12 : 1.0);
         return ListView(
           padding: EdgeInsets.symmetric(
             horizontal: performanceMode ? 32 : 24,
@@ -48,17 +57,25 @@ class SongReaderContent extends StatelessWidget {
             Text(
               song.title,
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF202020),
-              ),
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF202020),
+                  ),
             ),
             if (song.artist.isNotEmpty) ...[
               const SizedBox(height: 5),
               Text(
                 song.artist,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: const Color(0xFF666666),
-                ),
+                      color: const Color(0xFF666666),
+                    ),
+              ),
+            ],
+            if (songRepository != null) ...[
+              const SizedBox(height: 16),
+              SongFeedbackPanel(
+                song: song,
+                songRepository: songRepository!,
+                userId: userId,
               ),
             ],
             const SizedBox(height: 28),
@@ -69,9 +86,9 @@ class SongReaderContent extends StatelessWidget {
                   child: Text(
                     _localizedSectionLabel(section.label!),
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF777777),
-                    ),
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF777777),
+                        ),
                   ),
                 ),
               ],
@@ -87,6 +104,174 @@ class SongReaderContent extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class SongFeedbackPanel extends StatelessWidget {
+  const SongFeedbackPanel({
+    required this.song,
+    required this.songRepository,
+    required this.userId,
+    super.key,
+  });
+
+  final SongieSong song;
+  final SongRepository songRepository;
+  final String? userId;
+
+  Future<void> _setRating(
+    BuildContext context,
+    int? rating,
+  ) async {
+    final uid = userId;
+    if (uid == null) return;
+    try {
+      await songRepository.setMySongRating(
+        uid: uid,
+        songId: song.id,
+        rating: rating,
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Deine Bewertung konnte nicht gespeichert werden: $error'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _setHidden(BuildContext context, bool hidden) async {
+    final uid = userId;
+    if (uid == null) return;
+    try {
+      await songRepository.setMySongHidden(
+        uid: uid,
+        songId: song.id,
+        hidden: hidden,
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Deine Sammlungs-Einstellung konnte nicht gespeichert werden: $error',
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final average = song.ratingAverage;
+    final formattedAverage =
+        average?.toStringAsFixed(1).replaceFirst('.', ',');
+    final ratingSummary = average == null
+        ? 'Noch keine Gemeinschaftsbewertung'
+        : '$formattedAverage von 5 · ${song.ratingCount} Bewertungen';
+
+    final preferencesStream = userId == null
+        ? null
+        : songRepository.watchMySongPreferences(uid: userId!);
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest
+            .withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.star, color: Theme.of(context).colorScheme.tertiary),
+              const SizedBox(width: 6),
+              Expanded(child: Text(ratingSummary)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (userId == null)
+            Text(
+              'Melde dich an, um das Lied persönlich zu bewerten.',
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else
+            StreamBuilder<Map<String, SongPreference>>(
+              stream: preferencesStream,
+              builder: (context, snapshot) {
+                final preference =
+                    snapshot.data?[song.id] ?? SongPreference.empty;
+                final rating = preference.rating ?? 0;
+                return Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      'Meine Bewertung',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    for (var value = 1; value <= 5; value++)
+                      IconButton(
+                        tooltip: '$value Sterne',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 34,
+                          height: 34,
+                        ),
+                        padding: EdgeInsets.zero,
+                        onPressed: snapshot.hasError
+                            ? null
+                            : () => _setRating(
+                                  context,
+                                  rating == value ? null : value,
+                                ),
+                        icon: Icon(
+                          value <= rating ? Icons.star : Icons.star_border,
+                          color: value <= rating
+                              ? const Color(0xFFD69E36)
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: preference.hidden
+                          ? 'Wieder in meine Sammlung aufnehmen'
+                          : 'Aus meiner Sammlung ausblenden',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: snapshot.hasError
+                          ? null
+                          : () => _setHidden(context, !preference.hidden),
+                      icon: Icon(
+                        preference.hidden
+                            ? Icons.thumb_down
+                            : Icons.thumb_down_off_alt,
+                        color: preference.hidden
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (preference.hidden)
+                      Text(
+                        'Ausgeblendet',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    if (snapshot.hasError)
+                      Text(
+                        'Persönliche Einstellungen konnten nicht geladen werden.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                      ),
+                  ],
+                );
+              },
+            ),
+        ],
+      ),
     );
   }
 }

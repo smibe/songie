@@ -281,8 +281,12 @@ class _HomeScreenState extends State<HomeScreen> {
       unawaited(
         Navigator.of(context).push<void>(
           MaterialPageRoute<void>(
-            builder: (_) => SongScreen(song: song, settings: widget.settings),
-          ),
+            builder: (_) => SongScreen(
+              song: song,
+              settings: widget.settings,
+              songRepository: widget.songRepository,
+              userId: uid,
+            ),
         ),
       );
     } catch (error) {
@@ -446,7 +450,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SongScreen(song: song, settings: widget.settings),
+        builder: (_) => SongScreen(
+          song: song,
+          settings: widget.settings,
+          songRepository: widget.songRepository,
+          userId: _user?.uid,
+        ),
       ),
     );
   }
@@ -672,6 +681,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           if (!wideLayout) {
                             return SongLibraryPane(
                               songs: songs,
+                              songRepository: widget.songRepository,
+                              userId: _user?.uid,
                               onSelected: (song) =>
                                   _selectSong(song, wideLayout: false),
                             );
@@ -693,6 +704,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 width: 340,
                                 child: SongLibraryPane(
                                   songs: songs,
+                                  songRepository: widget.songRepository,
+                                  userId: _user?.uid,
                                   selectedSongId: songForDisplay?.id,
                                   onSelected: (song) =>
                                       _selectSong(song, wideLayout: true),
@@ -733,6 +746,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                             child: SongReaderContent(
                                               song: songForDisplay,
                                               settings: widget.settings,
+                                              songRepository: widget.songRepository,
+                                              userId: _user?.uid,
                                             ),
                                           ),
                                         ],
@@ -794,15 +809,21 @@ class _CatalogErrorView extends StatelessWidget {
   }
 }
 
+enum _SongLibraryView { myCollection, allSongs, hidden }
+
 class SongLibraryPane extends StatefulWidget {
   const SongLibraryPane({
     required this.songs,
+    required this.songRepository,
     required this.onSelected,
+    this.userId,
     this.selectedSongId,
     super.key,
   });
 
   final List<SongieSong> songs;
+  final SongRepository songRepository;
+  final String? userId;
   final String? selectedSongId;
   final ValueChanged<SongieSong> onSelected;
 
@@ -812,20 +833,100 @@ class SongLibraryPane extends StatefulWidget {
 
 class _SongLibraryPaneState extends State<SongLibraryPane> {
   final _searchController = TextEditingController();
+  StreamSubscription<Map<String, SongPreference>>? _preferencesSubscription;
+  Map<String, SongPreference> _preferences = {};
   String _query = '';
+  _SongLibraryView _libraryView = _SongLibraryView.myCollection;
+  int _ratingFilter = 0;
+  bool _preferencesLoading = false;
+  Object? _preferencesError;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscribeToPreferences();
+  }
+
+  @override
+  void didUpdateWidget(covariant SongLibraryPane oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userId != widget.userId) {
+      _libraryView = widget.userId == null
+          ? _SongLibraryView.allSongs
+          : _SongLibraryView.myCollection;
+      _ratingFilter = 0;
+      _subscribeToPreferences();
+    }
+  }
+
+  void _subscribeToPreferences() {
+    unawaited(_preferencesSubscription?.cancel());
+    _preferences = {};
+    _preferencesError = null;
+    final uid = widget.userId;
+    _preferencesLoading = uid != null;
+    if (uid == null) return;
+
+    _preferencesSubscription =
+        widget.songRepository.watchMySongPreferences(uid: uid).listen(
+      (preferences) {
+        if (!mounted || widget.userId != uid) return;
+        setState(() {
+          _preferences = preferences;
+          _preferencesLoading = false;
+          _preferencesError = null;
+        });
+      },
+      onError: (Object error) {
+        if (!mounted || widget.userId != uid) return;
+        setState(() {
+          _preferencesLoading = false;
+          _preferencesError = error;
+        });
+      },
+    );
+  }
 
   @override
   void dispose() {
+    unawaited(_preferencesSubscription?.cancel());
     _searchController.dispose();
     super.dispose();
   }
 
+  String _ratingFilterLabel(int value) => switch (value) {
+        -1 => 'Noch nicht bewertet',
+        1 => '1 Stern',
+        2 => '2 Sterne',
+        3 => '3 Sterne',
+        4 => '4 Sterne',
+        5 => '5 Sterne',
+        _ => 'Alle Bewertungen',
+      };
+
   @override
   Widget build(BuildContext context) {
     final query = _query.trim().toLowerCase();
+    final needsPreferences = widget.userId != null &&
+        _libraryView != _SongLibraryView.allSongs;
+    final canShowFilteredCollection = !needsPreferences ||
+        (!_preferencesLoading && _preferencesError == null);
     final songs = widget.songs.where((song) {
-      return query.isEmpty ||
+      final preference = _preferences[song.id] ?? SongPreference.empty;
+      final matchesView = switch (_libraryView) {
+        _SongLibraryView.myCollection =>
+          widget.userId == null || !preference.hidden,
+        _SongLibraryView.allSongs => true,
+        _SongLibraryView.hidden =>
+          widget.userId != null && preference.hidden,
+      };
+      final matchesRating = _ratingFilter == 0 ||
+          (_ratingFilter == -1
+              ? preference.rating == null
+              : preference.rating == _ratingFilter);
+      final matchesQuery = query.isEmpty ||
           '${song.title} ${song.artist}'.toLowerCase().contains(query);
+      return matchesView && matchesRating && matchesQuery;
     }).toList(growable: false);
 
     return Column(
@@ -859,44 +960,144 @@ class _SongLibraryPaneState extends State<SongLibraryPane> {
             ),
           ),
         ),
+        if (widget.userId != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<_SongLibraryView>(
+                      value: _libraryView,
+                      isExpanded: true,
+                      isDense: true,
+                      items: const [
+                        DropdownMenuItem(
+                          value: _SongLibraryView.myCollection,
+                          child: Text('Meine Sammlung'),
+                        ),
+                        DropdownMenuItem(
+                          value: _SongLibraryView.allSongs,
+                          child: Text('Alle Lieder'),
+                        ),
+                        DropdownMenuItem(
+                          value: _SongLibraryView.hidden,
+                          child: Text('Ausgeblendet'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _libraryView = value);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<int>(
+                      value: _ratingFilter,
+                      isExpanded: true,
+                      isDense: true,
+                      items: [
+                        for (final value in [0, -1, 1, 2, 3, 4, 5])
+                          DropdownMenuItem(
+                            value: value,
+                            child: Text(_ratingFilterLabel(value)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _ratingFilter = value);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (_preferencesLoading)
+          const LinearProgressIndicator(minHeight: 2),
+        if (_preferencesError != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+            child: Text(
+              'Deine persönlichen Song-Einstellungen konnten nicht geladen werden.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+            ),
+          ),
         Expanded(
-          child: songs.isEmpty
+          child: !canShowFilteredCollection
               ? Center(
                   child: Text(
-                    widget.songs.isEmpty
-                        ? 'Bisher wurden keine Lieder veröffentlicht.'
-                        : 'Keine passenden Lieder gefunden.',
+                    _preferencesError == null
+                        ? 'Persönliche Sammlung wird geladen …'
+                        : 'Persönliche Sammlung kann gerade nicht geladen werden.',
                     textAlign: TextAlign.center,
                   ),
                 )
-              : ListView.separated(
-                  itemCount: songs.length,
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 20),
-                  separatorBuilder: (context, index) => const Divider(
-                    height: 1,
-                    indent: 12,
-                    endIndent: 12,
-                  ),
-                  itemBuilder: (context, index) {
-                    final song = songs[index];
-                    final selected = song.id == widget.selectedSongId;
-                    return ListTile(
-                      selected: selected,
-                      selectedTileColor: const Color(0xFFF0F0F0),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
+              : songs.isEmpty
+                  ? Center(
+                      child: Text(
+                        widget.songs.isEmpty
+                            ? 'Bisher wurden keine Lieder veröffentlicht.'
+                            : 'Keine Lieder für diesen Filter gefunden.',
+                        textAlign: TextAlign.center,
                       ),
-                      title: Text(
-                        song.title,
-                        style: const TextStyle(fontWeight: FontWeight.w500),
+                    )
+                  : ListView.separated(
+                      itemCount: songs.length,
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 20),
+                      separatorBuilder: (context, index) => const Divider(
+                        height: 1,
+                        indent: 12,
+                        endIndent: 12,
                       ),
-                      subtitle: song.artist.isEmpty
-                          ? null
-                          : Text(song.artist),
-                      onTap: () => widget.onSelected(song),
-                    );
-                  },
-                ),
+                      itemBuilder: (context, index) {
+                        final song = songs[index];
+                        final preference =
+                            _preferences[song.id] ?? SongPreference.empty;
+                        final selected = song.id == widget.selectedSongId;
+                        final communityRating = song.ratingAverage
+                            ?.toStringAsFixed(1)
+                            .replaceFirst('.', ',');
+                        return ListTile(
+                          selected: selected,
+                          selectedTileColor: const Color(0xFFF0F0F0),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          title: Text(
+                            song.title,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          subtitle: Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 2,
+                            children: [
+                              if (song.artist.isNotEmpty) Text(song.artist),
+                              if (communityRating != null)
+                                Text(
+                                  '★ $communityRating (${song.ratingCount})',
+                                ),
+                              if (preference.rating != null)
+                                Text('Meine: ${preference.rating}★'),
+                            ],
+                          ),
+                          trailing: preference.hidden
+                              ? const Icon(Icons.thumb_down, size: 18)
+                              : null,
+                          onTap: () => widget.onSelected(song),
+                        );
+                      },
+                    ),
         ),
       ],
     );

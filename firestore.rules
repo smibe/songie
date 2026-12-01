@@ -85,6 +85,22 @@ service cloud.firestore {
       return /databases/$(database)/documents/songs/$(songId);
     }
 
+    function canAccessPersonalSong(songId) {
+      return exists(songPath(songId))
+        && (
+          (
+            get(songPath(songId)).data.published == true
+            && get(songPath(songId)).data.visibility == 'public'
+          )
+          || (
+            get(songPath(songId)).data.published == true
+            && isFriend()
+            && get(songPath(songId)).data.visibility == 'friends'
+          )
+          || isAdmin()
+        );
+    }
+
     function isRoomParticipant(roomId) {
       return isApprovedSongieMember()
         && exists(roomPath(roomId))
@@ -436,6 +452,42 @@ service cloud.firestore {
       allow create: if validSelfProfileCreate();
       allow update: if validSelfProfileUpdate() || validAdminRoleUpdate();
       allow delete: if false;
+
+      // Song preferences are private to each member. Ratings are aggregated
+      // by the trusted Cloud Function into the shared song document.
+      match /songPreferences/{songId} {
+        function validSongPreference() {
+          return request.resource.data.keys().hasAll([
+              'rating',
+              'hidden',
+              'updatedAt'
+            ])
+            && request.resource.data.keys().hasOnly([
+              'rating',
+              'hidden',
+              'updatedAt'
+            ])
+            && (
+              request.resource.data.rating == null
+              || (
+                request.resource.data.rating is int
+                && request.resource.data.rating >= 1
+                && request.resource.data.rating <= 5
+              )
+            )
+            && request.resource.data.hidden is bool
+            && request.resource.data.updatedAt == request.time
+            && canAccessPersonalSong(songId);
+        }
+
+        allow get, list: if request.auth != null
+          && request.auth.uid == memberUid;
+        allow create, update: if request.auth != null
+          && request.auth.uid == memberUid
+          && validSongPreference();
+        allow delete: if request.auth != null
+          && request.auth.uid == memberUid;
+      }
     }
   }
 }

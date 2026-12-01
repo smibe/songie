@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../data/song.dart';
+import '../data/song_repository.dart';
 import '../settings/songie_settings.dart';
 import 'song_reader_content.dart';
 
@@ -12,11 +13,15 @@ class SongScreen extends StatelessWidget {
   const SongScreen({
     required this.song,
     required this.settings,
+    required this.songRepository,
+    this.userId,
     super.key,
   });
 
   final SongieSong song;
   final SongieSettings settings;
+  final SongRepository songRepository;
+  final String? userId;
 
   void _openPerformanceMode(BuildContext context) {
     Navigator.of(context).push(
@@ -38,7 +43,12 @@ class SongScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SongReaderContent(song: song, settings: settings),
+      body: SongReaderContent(
+        song: song,
+        settings: settings,
+        songRepository: songRepository,
+        userId: userId,
+      ),
     );
   }
 }

@@ -58,12 +58,26 @@ To run against a connected device, select it with `flutter devices` or pass `-d 
 - Firebase Authentication email-link sign-in is currently implemented for the web app. Android/iOS deep-link sign-in is not wired yet.
 - After the first sign-in, every user must provide a display name. Songie creates a `members/{uid}` profile with role `none` and `active: false`; signing in never grants friend or admin access automatically.
 - Administrators can manage the song catalog: rename songs, change the author/artist, switch visibility between all users and friends, and delete songs.
+- Signed-in users can rate songs from one to five stars and hide songs from their own collection. Shared rating totals are maintained by a Firestore-triggered Cloud Function.
 - Administrators see a **Benutzer verwalten** screen with each registered user's name and email. They can assign `Keine`, `Freund`, or `Admin`; choosing `Keine` revokes catalog access. Users enter their own name, but only admins can change roles.
 - The trusted Admin SDK utility in `../../tools/catalog-seed` remains available to bootstrap the first administrator before the in-app role manager can be used.
 - Aktive Administratoren sehen außerdem **Lied importieren** und **Lieder verwalten**. Sie können ChordPro, Liedtexte oder unterstützte Text-Akkordblätter einfügen, Dateien mit den Endungen `.pro`, `.chopro`, `.chordpro`, `.cho` oder `.txt` auswählen, eine Vorschau prüfen und das Lied mit Sichtbarkeits- und Veröffentlichungseinstellungen speichern. Bei einfachem Text ohne Kopfzeile im Format `Song Title Chords by Artist` können Titel und Interpret direkt im Importformular angegeben werden. Der Editor nutzt eine Schrift mit fester Zeichenbreite und lässt sich horizontal scrollen, damit Akkorde und Liedtext ausgerichtet bleiben.
 - Active friends and admins can create or join singing rooms. A room owner chooses a published public/friends song; active participants receive an in-app notification anywhere in Songie while the app is running and can reopen the room to activate the song independently. Room invitation QR links can reopen Songie and prefill the join flow, including through email-link sign-in. Push notifications while the app is closed are not part of this first version. Rooms also have a waiting list: participants can add songs and vote, while the owner can reorder entries, select a song, or remove it.
 - Public catalog reads do not require a user account. Firestore Security Rules allow users to create only their own no-access profile; admins can list members and change only their role/active fields (with `updatedAt` maintained). Catalog writes remain restricted to active admins.
 - The generated `lib/firebase_options.dart` is required to build the app. It contains Firebase app identifiers, not service-account private credentials; commit it so other developers and CI can build the project.
-- Firestore rules and indexes live at the repository root. Deploy them from the repository root with `firebase deploy --only firestore:rules,firestore:indexes` after linking the Firebase project with `firebase use --add`.
+- Firestore rules, indexes, and Cloud Functions live at the repository root. Link the Firebase project with `firebase use --add`, then deploy the rating rules and aggregation function with `firebase deploy --only firestore:rules,functions:updateSongRatingStats`.
 - The first published song can be added manually in Firebase Console using the instructions in `../../docs/firestore-catalog.md`.
 - On web, Firestore persistent cache is enabled where the browser permits it; failure to acquire browser persistence does not prevent app startup.
+
+
+### Personal song collection and ratings
+
+Personal ratings and hidden-song choices are stored privately at
+`members/{uid}/songPreferences/{songId}`. The song's shared `ratingCount`
+and `ratingSum` fields are maintained by the Cloud Function in `functions/`.
+Install the function dependencies with `npm --prefix functions install`, then
+deploy the rules and function with
+`firebase deploy --only firestore:rules,functions:updateSongRatingStats`.
+The function uses Node.js 22. Cloud Functions deployment requires the Firebase
+Blaze plan; usage has a monthly no-cost allowance, but deployment and excess
+usage can incur charges.

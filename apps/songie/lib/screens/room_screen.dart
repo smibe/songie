@@ -428,6 +428,8 @@ class _RoomScreenState extends State<RoomScreen> {
           builder: (_) => SongScreen(
             song: selectedSong,
             settings: widget.settings,
+            songRepository: widget.songRepository,
+            userId: widget.uid,
           ),
         ),
       );

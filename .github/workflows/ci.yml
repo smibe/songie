@@ -28,6 +28,21 @@ jobs:
         working-directory: packages/chordpro
         run: dart test
 
+  functions:
+    name: Cloud Functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm --prefix functions install
+      - name: Check JavaScript syntax
+        run: npm --prefix functions run lint
+      - name: Test rating aggregation
+        run: npm --prefix functions test
+
   flutter:
     name: Flutter application
     runs-on: ubuntu-latest

@@ -12,6 +12,8 @@ class SongieSong {
     required this.source,
     required this.document,
     this.visibility = SongVisibility.friends,
+    this.ratingCount = 0,
+    this.ratingSum = 0,
   });
 
   factory SongieSong.fromChordPro({
@@ -53,6 +55,8 @@ class SongieSong {
       source: source,
       document: parsed,
       visibility: SongVisibility.fromValue(data['visibility']),
+      ratingCount: _nonNegativeInt(data['ratingCount']),
+      ratingSum: _nonNegativeInt(data['ratingSum']),
     );
   }
 
@@ -61,10 +65,48 @@ class SongieSong {
   final String artist;
   final String key;
   final SongVisibility visibility;
+  final int ratingCount;
+  final int ratingSum;
+
+  double? get ratingAverage =>
+      ratingCount == 0 ? null : ratingSum / ratingCount;
 
   /// Original ChordPro source; never rewrite it just to change display settings.
   final String source;
 
   /// Parsed representation consumed by the song reader.
   final ChordProSong document;
+}
+
+
+int _nonNegativeInt(Object? value) {
+  if (value is! num || !value.isFinite || value < 0) return 0;
+  return value.toInt();
+}
+
+/// A user's private rating and collection choice for one song.
+class SongPreference {
+  const SongPreference({
+    this.rating,
+    this.hidden = false,
+  });
+
+  factory SongPreference.fromFirestore(Map<String, dynamic> data) {
+    final rawRating = data['rating'];
+    final rating = rawRating is num &&
+            rawRating >= 1 &&
+            rawRating <= 5 &&
+            rawRating == rawRating.roundToDouble()
+        ? rawRating.toInt()
+        : null;
+    return SongPreference(
+      rating: rating,
+      hidden: data['hidden'] == true,
+    );
+  }
+
+  final int? rating;
+  final bool hidden;
+
+  static const empty = SongPreference();
 }
