@@ -27,8 +27,8 @@ class ChordLyricLine extends StatelessWidget {
         fontSize: fontSize,
         height: 1.35,
         color: line.isComment
-            ? const Color(0xFF666666)
-            : const Color(0xFF202020),
+            ? Theme.of(context).colorScheme.onSurfaceVariant
+            : Theme.of(context).colorScheme.onSurface,
         fontStyle: line.isComment ? FontStyle.italic : FontStyle.normal,
       ),
     );
@@ -64,7 +64,7 @@ class ChordLyricLine extends StatelessWidget {
         fontSize: fontSize * 0.72,
         height: 1.15,
         fontWeight: FontWeight.w600,
-        color: const Color(0xFF555555),
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     );
     final textDirection = Directionality.of(context);
