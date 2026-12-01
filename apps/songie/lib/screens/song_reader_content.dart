@@ -51,63 +51,64 @@ class SongReaderContent extends StatelessWidget {
       child: AnimatedBuilder(
         animation: settings,
         builder: (context, _) {
-        final fontSize =
-            settings.lyricsFontSize * (performanceMode ? 1.12 : 1.0);
-        return ListView(
-          padding: EdgeInsets.symmetric(
-            horizontal: performanceMode ? 32 : 24,
-            vertical: performanceMode ? 28 : 24,
-          ),
-          children: [
-            Text(
-              song.title,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
+          final fontSize =
+              settings.lyricsFontSize * (performanceMode ? 1.12 : 1.0);
+          return ListView(
+            padding: EdgeInsets.symmetric(
+              horizontal: performanceMode ? 32 : 24,
+              vertical: performanceMode ? 28 : 24,
             ),
-            if (song.artist.isNotEmpty) ...[
-              const SizedBox(height: 5),
+            children: [
               Text(
-                song.artist,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                song.title,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
               ),
-            ],
-            if (songRepository != null) ...[
-              const SizedBox(height: 16),
-              SongFeedbackPanel(
-                song: song,
-                songRepository: songRepository!,
-                userId: userId,
-              ),
-            ],
-            const SizedBox(height: 28),
-            for (final section in song.document.sections) ...[
-              if (section.label != null) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 16, bottom: 8),
-                  child: Text(
-                    _localizedSectionLabel(section.label!),
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
+              if (song.artist.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Text(
+                  song.artist,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                 ),
               ],
-              for (final line in section.lines)
-                ChordLyricLine(
-                  line: line,
-                  fontSize: fontSize,
-                  showChords: settings.showChords,
-                  isTab: section.kind == SongSectionKind.tab,
+              if (songRepository != null) ...[
+                const SizedBox(height: 16),
+                SongFeedbackPanel(
+                  song: song,
+                  songRepository: songRepository!,
+                  userId: userId,
                 ),
-              const SizedBox(height: 12),
+              ],
+              const SizedBox(height: 28),
+              for (final section in song.document.sections) ...[
+                if (section.label != null) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16, bottom: 8),
+                    child: Text(
+                      _localizedSectionLabel(section.label!),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ),
+                ],
+                for (final line in section.lines)
+                  ChordLyricLine(
+                    line: line,
+                    fontSize: fontSize,
+                    showChords: settings.showChords,
+                    isTab: section.kind == SongSectionKind.tab,
+                  ),
+                const SizedBox(height: 12),
+              ],
             ],
-          ],
-        );
+          );
         },
       ),
     );
