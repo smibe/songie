@@ -89,6 +89,7 @@ class SongPreference {
   const SongPreference({
     this.rating,
     this.hidden = false,
+    this.transpositionSemitones = 0,
   });
 
   factory SongPreference.fromFirestore(Map<String, dynamic> data) {
@@ -102,11 +103,15 @@ class SongPreference {
     return SongPreference(
       rating: rating,
       hidden: data['hidden'] == true,
+      transpositionSemitones: data['transpositionSemitones'] is num
+          ? (data['transpositionSemitones'] as num).toInt().clamp(-11, 11)
+          : 0,
     );
   }
 
   final int? rating;
   final bool hidden;
+  final int transpositionSemitones;
 
   static const empty = SongPreference();
 }
