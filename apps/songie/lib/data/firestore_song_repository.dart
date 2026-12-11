@@ -134,6 +134,23 @@ class FirestoreSongRepository implements SongRepository {
     );
   }
 
+  @override
+  Future<void> setMySongTransposition({
+    required String uid,
+    required String songId,
+    required int semitones,
+  }) {
+    if (semitones < -11 || semitones > 11) {
+      throw ArgumentError.value(semitones, 'semitones', 'Must be between -11 and 11.');
+    }
+    return _updateMySongPreference(
+      uid: uid,
+      songId: songId,
+      updateTransposition: true,
+      transpositionSemitones: semitones,
+    );
+  }
+
   Future<void> _updateMySongPreference({
     required String uid,
     required String songId,
@@ -141,6 +158,8 @@ class FirestoreSongRepository implements SongRepository {
     int? rating,
     bool updateHidden = false,
     bool? hidden,
+    bool updateTransposition = false,
+    int transpositionSemitones = 0,
   }) async {
     final reference = _firestore
         .collection('members')
@@ -156,8 +175,11 @@ class FirestoreSongRepository implements SongRepository {
           updateRating ? rating : currentPreference.rating;
       final nextHidden =
           updateHidden ? hidden ?? false : currentPreference.hidden;
+      final nextTransposition = updateTransposition
+          ? transpositionSemitones
+          : currentPreference.transpositionSemitones;
 
-      if (nextRating == null && !nextHidden) {
+      if (nextRating == null && !nextHidden && nextTransposition == 0) {
         if (snapshot.exists) transaction.delete(reference);
         return;
       }
@@ -165,6 +187,7 @@ class FirestoreSongRepository implements SongRepository {
       transaction.set(reference, {
         'rating': nextRating,
         'hidden': nextHidden,
+        'transpositionSemitones': nextTransposition,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
