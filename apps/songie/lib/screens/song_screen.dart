@@ -55,6 +55,7 @@ class SongScreen extends StatelessWidget {
       body: SongReaderContent(
         song: song,
         settings: settings,
+        enableAutoScroll: true,
         songRepository: songRepository,
         userId: userId,
         roomTranspositionSemitones: roomTranspositionSemitones,
