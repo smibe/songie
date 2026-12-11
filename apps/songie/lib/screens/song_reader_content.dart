@@ -175,25 +175,21 @@ class _SongReaderContentState extends State<SongReaderContent> {
                       : ' (${transposition > 0 ? '+' : ''}$transposition)';
                   return Column(
                     children: [
-                      if (widget.enableAutoScroll)
+                      if (widget.enableAutoScroll && settings.autoScrollEnabled)
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                          child: Row(
-                            children: [
-                              FilledButton.icon(
-                                onPressed: _toggleAutoScroll,
-                                icon: Icon(
-                                  _autoScrollActive
-                                      ? Icons.pause
-                                      : Icons.play_arrow,
-                                ),
-                                label: Text(
-                                  _autoScrollActive ? 'Pause' : 'Start',
-                                ),
+                          padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FilledButton.tonalIcon(
+                              onPressed: _toggleAutoScroll,
+                              icon: Icon(
+                                _autoScrollActive ? Icons.pause : Icons.play_arrow,
                               ),
-                              const SizedBox(width: 12),
-                              const Text('Tempo'),
-                              Expanded(
+                              label: Text(_autoScrollActive ? 'Pause' : 'Start'),
+                            ),
+                          ),
+                        ),
+                      Expanded(
                                 child: Slider(
                                   min: 10,
                                   max: 100,
@@ -259,70 +255,93 @@ class _SongReaderContentState extends State<SongReaderContent> {
                                   ),
                         ),
                       ],
-                      if (settings.showChords &&
-                          sharedTransposition != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          'Gemeinsame Tonart im Raum',
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                  ),
-                        ),
-                      ] else if (settings.showChords &&
-                          songRepository != null &&
-                          userId != null) ...[
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            const Text('Griffe transponieren'),
-                            const SizedBox(width: 8),
-                            IconButton(
-                              tooltip: 'Einen Halbton tiefer',
-                              visualDensity: VisualDensity.compact,
-                              onPressed: transposition <= -11
-                                  ? null
-                                  : () => _saveTransposition(
-                                        context,
-                                        transposition - 1,
-                                      ),
-                              icon: const Icon(Icons.remove_circle_outline),
-                            ),
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: const EdgeInsets.only(bottom: 8),
+                        title: const Text('Liedoptionen'),
+                        children: [
+                          if (settings.showChords &&
+                              sharedTransposition != null) ...[
+                            const SizedBox(height: 8),
                             Text(
-                              transposition > 0
-                                  ? '+$transposition'
-                                  : '$transposition',
-                              style: Theme.of(context).textTheme.titleSmall,
+                              'Gemeinsame Tonart im Raum',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
                             ),
-                            IconButton(
-                              tooltip: 'Einen Halbton höher',
-                              visualDensity: VisualDensity.compact,
-                              onPressed: transposition >= 11
-                                  ? null
-                                  : () => _saveTransposition(
-                                        context,
-                                        transposition + 1,
-                                      ),
-                              icon: const Icon(Icons.add_circle_outline),
+                          ] else if (settings.showChords &&
+                              songRepository != null &&
+                              userId != null) ...[
+                            Row(
+                              children: [
+                                const Text('Griffe transponieren'),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  tooltip: 'Einen Halbton tiefer',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: transposition <= -11
+                                      ? null
+                                      : () => _saveTransposition(context, transposition - 1),
+                                  icon: const Icon(Icons.remove_circle_outline),
+                                ),
+                                Text(
+                                  transposition > 0 ? '+$transposition' : '$transposition',
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                                IconButton(
+                                  tooltip: 'Einen Halbton höher',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: transposition >= 11
+                                      ? null
+                                      : () => _saveTransposition(context, transposition + 1),
+                                  icon: const Icon(Icons.add_circle_outline),
+                                ),
+                                if (transposition != 0)
+                                  TextButton(
+                                    onPressed: () => _saveTransposition(context, 0),
+                                    child: const Text('Zurücksetzen'),
+                                  ),
+                              ],
                             ),
-                            if (transposition != 0)
-                              TextButton(
-                                onPressed: () =>
-                                    _saveTransposition(context, 0),
-                                child: const Text('Zurücksetzen'),
-                              ),
                           ],
-                        ),
-                      ],
-                      if (songRepository != null) ...[
-                        const SizedBox(height: 16),
-                        SongFeedbackPanel(
-                          song: song,
-                          songRepository: songRepository!,
-                          userId: userId,
-                        ),
-                      ],
+                          if (songRepository != null) ...[
+                            const SizedBox(height: 8),
+                            SongFeedbackPanel(
+                              song: song,
+                              songRepository: songRepository!,
+                              userId: userId,
+                            ),
+                          ],
+                          if (widget.enableAutoScroll && settings.autoScrollEnabled) ...[
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                const Text('Scrolltempo'),
+                                Expanded(
+                                  child: Slider(
+                                    min: 10,
+                                    max: 100,
+                                    divisions: 18,
+                                    value: _scrollSpeed,
+                                    label: '${_scrollSpeed.round()} px/s',
+                                    onChanged: (value) {
+                                      setState(() => _scrollSpeed = value);
+                                    },
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 34,
+                                  child: Text(
+                                    '${_scrollSpeed.round()}',
+                                    textAlign: TextAlign.end,
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
                       const SizedBox(height: 28),
                       for (final section in song.document.sections) ...[
                         if (section.label != null) ...[
