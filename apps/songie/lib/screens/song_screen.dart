@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../data/song.dart';
 import '../data/song_repository.dart';
+import '../data/songie_room.dart';
 import '../settings/songie_settings.dart';
 import 'song_reader_content.dart';
 
@@ -15,6 +16,7 @@ class SongScreen extends StatelessWidget {
     required this.songRepository,
     this.userId,
     this.roomTranspositionSemitones,
+    this.roomStream,
     super.key,
   });
 
@@ -23,6 +25,7 @@ class SongScreen extends StatelessWidget {
   final SongRepository songRepository;
   final String? userId;
   final int? roomTranspositionSemitones;
+  final Stream<SongieRoom?>? roomStream;
 
   void _openPerformanceMode(BuildContext context) {
     Navigator.of(context).push(
@@ -31,6 +34,7 @@ class SongScreen extends StatelessWidget {
           song: song,
           settings: settings,
           roomTranspositionSemitones: roomTranspositionSemitones,
+          roomStream: roomStream,
         ),
       ),
     );
@@ -54,6 +58,7 @@ class SongScreen extends StatelessWidget {
         songRepository: songRepository,
         userId: userId,
         roomTranspositionSemitones: roomTranspositionSemitones,
+        roomStream: roomStream,
       ),
     );
   }
@@ -64,12 +69,14 @@ class PerformanceScreen extends StatefulWidget {
     required this.song,
     required this.settings,
     this.roomTranspositionSemitones,
+    this.roomStream,
     super.key,
   });
 
   final SongieSong song;
   final SongieSettings settings;
   final int? roomTranspositionSemitones;
+  final Stream<SongieRoom?>? roomStream;
 
   @override
   State<PerformanceScreen> createState() => _PerformanceScreenState();
@@ -127,6 +134,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                   settings: widget.settings,
                   performanceMode: true,
                   roomTranspositionSemitones: roomTranspositionSemitones,
+                  roomStream: roomStream,
                 ),
               ),
             ),
