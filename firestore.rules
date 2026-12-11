@@ -131,6 +131,7 @@ service cloud.firestore {
             'currentSongId',
             'currentSongTitle',
             'currentSongArtist',
+            'transpositionSemitones',
             'selectedByUid',
             'selectedByName',
             'selectedAt',
@@ -189,6 +190,7 @@ service cloud.firestore {
               'currentSongId',
               'currentSongTitle',
               'currentSongArtist',
+              'transpositionSemitones',
               'selectedByUid',
               'selectedByName',
               'selectedAt',
@@ -196,10 +198,23 @@ service cloud.firestore {
             ])
           && isGroupReadableSong(request.resource.data.currentSongId)
           && roomSongMetadataMatches(request.resource.data.currentSongId)
+          && request.resource.data.transpositionSemitones == 0
           && request.resource.data.selectedByUid == request.auth.uid
           && request.resource.data.selectedByName
             == get(memberPath(request.auth.uid)).data.displayName
           && request.resource.data.selectedAt == request.time
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      function validRoomTranspositionUpdate() {
+        return isRoomOwner(roomId)
+          && resource.data.status == 'active'
+          && resource.data.currentSongId is string
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['transpositionSemitones', 'updatedAt'])
+          && request.resource.data.transpositionSemitones is int
+          && request.resource.data.transpositionSemitones >= -11
+          && request.resource.data.transpositionSemitones <= 11
           && request.resource.data.updatedAt == request.time;
       }
 
@@ -254,6 +269,7 @@ service cloud.firestore {
 
       allow create: if isApprovedSongieMember() && validRoomCreate();
       allow update: if validRoomSongUpdate()
+        || validRoomTranspositionUpdate()
         || validRoomClose()
         || validRoomJoin()
         || validRoomLeave();
