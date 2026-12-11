@@ -19,6 +19,7 @@ void main() {
           'selectedByUid': 'owner-1',
           'selectedByName': 'Alex',
           'selectedAt': Timestamp.fromDate(DateTime(2026, 11, 15, 11)),
+          'transpositionSemitones': 2,
         },
       );
 
@@ -31,6 +32,7 @@ void main() {
       expect(room.currentSongId, 'morning-light');
       expect(room.currentSongTitle, 'Morning Light');
       expect(room.selectedAt, DateTime(2026, 11, 15, 11));
+      expect(room.transpositionSemitones, 2);
     });
 
     test('treats unknown room status as closed', () {
