@@ -35,6 +35,7 @@ class SongReaderContent extends StatelessWidget {
     this.songRepository,
     this.userId,
     this.performanceMode = false,
+    this.roomTranspositionSemitones,
     super.key,
   });
 
@@ -43,12 +44,40 @@ class SongReaderContent extends StatelessWidget {
   final SongRepository? songRepository;
   final String? userId;
   final bool performanceMode;
+  final int? roomTranspositionSemitones;
+
+  Future<void> _saveTransposition(BuildContext context, int semitones) async {
+    final repository = songRepository;
+    final uid = userId;
+    if (repository == null || uid == null) return;
+    try {
+      await repository.setMySongTransposition(
+        uid: uid,
+        songId: song.id,
+        semitones: semitones,
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Transponierung konnte nicht gespeichert werden: $error')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return _SongReaderWakeLock(
       settings: settings,
-      child: AnimatedBuilder(
+      child: StreamBuilder<Map<String, SongPreference>>(
+        stream: songRepository == null || userId == null
+            ? null
+            : songRepository!.watchMySongPreferences(uid: userId!),
+        builder: (context, preferenceSnapshot) {
+          final personalTransposition =
+              preferenceSnapshot.data?[song.id]?.transpositionSemitones ?? 0;
+          final transposition =
+              roomTranspositionSemitones ?? personalTransposition;
+          return AnimatedBuilder(
         animation: settings,
         builder: (context, _) {
           final fontSize =
@@ -73,6 +102,58 @@ class SongReaderContent extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
+                ),
+              ],
+              if (settings.showChords && song.key.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Tonart: ${transposeChordSymbol(song.key, transposition)}'
+                  '${transposition == 0 ? '' : ' (${transposition > 0 ? '+' : ''}$transposition)'}',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ],
+              if (settings.showChords && roomTranspositionSemitones != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Gemeinsame Tonart im Raum',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                ),
+              ] else if (settings.showChords && songRepository != null && userId != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Text('Griffe transponieren'),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: 'Einen Halbton tiefer',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: transposition <= -11
+                          ? null
+                          : () => _saveTransposition(context, transposition - 1),
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                    Text(
+                      transposition > 0 ? '+$transposition' : '$transposition',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    IconButton(
+                      tooltip: 'Einen Halbton höher',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: transposition >= 11
+                          ? null
+                          : () => _saveTransposition(context, transposition + 1),
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                    if (transposition != 0)
+                      TextButton(
+                        onPressed: () => _saveTransposition(context, 0),
+                        child: const Text('Zurücksetzen'),
+                      ),
+                  ],
                 ),
               ],
               if (songRepository != null) ...[
@@ -104,11 +185,14 @@ class SongReaderContent extends StatelessWidget {
                     fontSize: fontSize,
                     showChords: settings.showChords,
                     isTab: section.kind == SongSectionKind.tab,
+                    transposeSemitones: transposition,
                   ),
                 const SizedBox(height: 12),
               ],
             ],
           );
+        },
+      );
         },
       ),
     );
