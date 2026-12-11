@@ -62,7 +62,11 @@ class SongReaderContent extends StatelessWidget {
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Transponierung konnte nicht gespeichert werden: $error')),
+        SnackBar(
+          content: Text(
+            'Transponierung konnte nicht gespeichert werden: $error',
+          ),
+        ),
       );
     }
   }
@@ -97,6 +101,12 @@ class SongReaderContent extends StatelessWidget {
                 builder: (context, _) {
                   final fontSize = settings.lyricsFontSize *
                       (performanceMode ? 1.12 : 1.0);
+                  final displayedKey = song.key.isEmpty
+                      ? ''
+                      : transposeChordSymbol(song.key, transposition);
+                  final transpositionLabel = transposition == 0
+                      ? ''
+                      : ' (${transposition > 0 ? '+' : ''}$transposition)';
                   return ListView(
                     padding: EdgeInsets.symmetric(
                       horizontal: performanceMode ? 32 : 24,
@@ -125,8 +135,7 @@ class SongReaderContent extends StatelessWidget {
                       if (settings.showChords && song.key.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Text(
-                          'Tonart: ${transposeChordSymbol(song.key, transposition)}'
-                          '${transposition == 0 ? '' : ' (${transposition > 0 ? '+' : ''}$transposition)'}',
+                          'Tonart: $displayedKey$transpositionLabel',
                           style:
                               Theme.of(context).textTheme.bodyMedium?.copyWith(
                                     color: Theme.of(context)
