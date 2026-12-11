@@ -8,6 +8,7 @@ class ChordLyricLine extends StatelessWidget {
     required this.fontSize,
     required this.showChords,
     this.isTab = false,
+    this.transposeSemitones = 0,
     super.key,
   });
 
@@ -15,6 +16,7 @@ class ChordLyricLine extends StatelessWidget {
   final double fontSize;
   final bool showChords;
   final bool isTab;
+  final int transposeSemitones;
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +138,7 @@ class ChordLyricLine extends StatelessWidget {
                   : 0.0;
               positionedChords.add(
                 _PositionedChord(
-                  chord.symbol,
+                  transposeChordSymbol(chord.symbol, transposeSemitones),
                   chordLeft.clamp(0.0, maximumLeft).toDouble(),
                 ),
               );
@@ -380,7 +382,10 @@ class ChordLyricLine extends StatelessWidget {
         textScaler: textScaler,
       )..layout();
 
-      positionedChords.add(_PositionedChord(chord.symbol, chordLeft));
+      positionedChords.add(_PositionedChord(
+        transposeChordSymbol(chord.symbol, transposeSemitones),
+        chordLeft,
+      ));
       final chordRight = chordLeft + chordPainter.width;
       if (chordRight > contentWidth) contentWidth = chordRight;
       if (chordPainter.height > chordBandHeight) {
