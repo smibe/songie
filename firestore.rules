@@ -276,13 +276,25 @@ service cloud.firestore {
           && resource.data.ownerUid != request.auth.uid
           && resource.data.participantUids.hasAny([request.auth.uid])
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['participantUids', 'updatedAt'])
+            .hasOnly(['participantUids', 'adminUids', 'updatedAt'])
           && request.resource.data.participantUids is list
           && request.resource.data.participantUids.size()
             == resource.data.participantUids.size() - 1
           && resource.data.participantUids
             .hasAll(request.resource.data.participantUids)
           && !request.resource.data.participantUids.hasAny([request.auth.uid])
+          && request.resource.data.adminUids is list
+          && (
+            request.resource.data.adminUids == resource.data.get('adminUids', [])
+            || (
+              resource.data.get('adminUids', []).hasAny([request.auth.uid])
+              && !request.resource.data.adminUids.hasAny([request.auth.uid])
+              && resource.data.get('adminUids', [])
+                .hasAll(request.resource.data.adminUids)
+              && request.resource.data.adminUids.size()
+                == resource.data.get('adminUids', []).size() - 1
+            )
+          )
           && request.resource.data.updatedAt == request.time;
       }
 
