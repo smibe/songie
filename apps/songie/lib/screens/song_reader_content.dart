@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:chordpro/chordpro.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../data/song.dart';
 import '../data/song_repository.dart';
