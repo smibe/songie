@@ -84,125 +84,152 @@ class SongReaderContent extends StatelessWidget {
                 : songRepository!.watchMySongPreferences(uid: userId!),
             builder: (context, preferenceSnapshot) {
               final personalTransposition =
-                  preferenceSnapshot.data?[song.id]?.transpositionSemitones ?? 0;
+                  preferenceSnapshot.data?[song.id]?.transpositionSemitones ??
+                      0;
               final transposition =
                   sharedTransposition ?? personalTransposition;
               return AnimatedBuilder(
-        animation: settings,
-        builder: (context, _) {
-          final fontSize =
-              settings.lyricsFontSize * (performanceMode ? 1.12 : 1.0);
-          return ListView(
-            padding: EdgeInsets.symmetric(
-              horizontal: performanceMode ? 32 : 24,
-              vertical: performanceMode ? 28 : 24,
-            ),
-            children: [
-              Text(
-                song.title,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.onSurface,
+                animation: settings,
+                builder: (context, _) {
+                  final fontSize = settings.lyricsFontSize *
+                      (performanceMode ? 1.12 : 1.0);
+                  return ListView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: performanceMode ? 32 : 24,
+                      vertical: performanceMode ? 28 : 24,
                     ),
-              ),
-              if (song.artist.isNotEmpty) ...[
-                const SizedBox(height: 5),
-                Text(
-                  song.artist,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    children: [
+                      Text(
+                        song.title,
+                        style:
+                            Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).colorScheme.onSurface,
+                                ),
                       ),
-                ),
-              ],
-              if (settings.showChords && song.key.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Tonart: ${transposeChordSymbol(song.key, transposition)}'
-                  '${transposition == 0 ? '' : ' (${transposition > 0 ? '+' : ''}$transposition)'}',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ),
-              ],
-              if (settings.showChords && sharedTransposition != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Gemeinsame Tonart im Raum',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                ),
-              ] else if (settings.showChords && songRepository != null && userId != null) ...[
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Text('Griffe transponieren'),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      tooltip: 'Einen Halbton tiefer',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: transposition <= -11
-                          ? null
-                          : () => _saveTransposition(context, transposition - 1),
-                      icon: const Icon(Icons.remove_circle_outline),
-                    ),
-                    Text(
-                      transposition > 0 ? '+$transposition' : '$transposition',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    IconButton(
-                      tooltip: 'Einen Halbton höher',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: transposition >= 11
-                          ? null
-                          : () => _saveTransposition(context, transposition + 1),
-                      icon: const Icon(Icons.add_circle_outline),
-                    ),
-                    if (transposition != 0)
-                      TextButton(
-                        onPressed: () => _saveTransposition(context, 0),
-                        child: const Text('Zurücksetzen'),
-                      ),
-                  ],
-                ),
-              ],
-              if (songRepository != null) ...[
-                const SizedBox(height: 16),
-                SongFeedbackPanel(
-                  song: song,
-                  songRepository: songRepository!,
-                  userId: userId,
-                ),
-              ],
-              const SizedBox(height: 28),
-              for (final section in song.document.sections) ...[
-                if (section.label != null) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(top: 16, bottom: 8),
-                    child: Text(
-                      _localizedSectionLabel(section.label!),
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
+                      if (song.artist.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Text(
+                          song.artist,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
                             color:
                                 Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
-                    ),
-                  ),
-                ],
-                for (final line in section.lines)
-                  ChordLyricLine(
-                    line: line,
-                    fontSize: fontSize,
-                    showChords: settings.showChords,
-                    isTab: section.kind == SongSectionKind.tab,
-                    transposeSemitones: transposition,
-                  ),
-                const SizedBox(height: 12),
-              ],
-            ],
+                        ),
+                      ],
+                      if (settings.showChords && song.key.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Tonart: ${transposeChordSymbol(song.key, transposition)}'
+                          '${transposition == 0 ? '' : ' (${transposition > 0 ? '+' : ''}$transposition)'}',
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                        ),
+                      ],
+                      if (settings.showChords &&
+                          sharedTransposition != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Gemeinsame Tonart im Raum',
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                        ),
+                      ] else if (settings.showChords &&
+                          songRepository != null &&
+                          userId != null) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Text('Griffe transponieren'),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              tooltip: 'Einen Halbton tiefer',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: transposition <= -11
+                                  ? null
+                                  : () => _saveTransposition(
+                                        context,
+                                        transposition - 1,
+                                      ),
+                              icon: const Icon(Icons.remove_circle_outline),
+                            ),
+                            Text(
+                              transposition > 0
+                                  ? '+$transposition'
+                                  : '$transposition',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            IconButton(
+                              tooltip: 'Einen Halbton höher',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: transposition >= 11
+                                  ? null
+                                  : () => _saveTransposition(
+                                        context,
+                                        transposition + 1,
+                                      ),
+                              icon: const Icon(Icons.add_circle_outline),
+                            ),
+                            if (transposition != 0)
+                              TextButton(
+                                onPressed: () =>
+                                    _saveTransposition(context, 0),
+                                child: const Text('Zurücksetzen'),
+                              ),
+                          ],
+                        ),
+                      ],
+                      if (songRepository != null) ...[
+                        const SizedBox(height: 16),
+                        SongFeedbackPanel(
+                          song: song,
+                          songRepository: songRepository!,
+                          userId: userId,
+                        ),
+                      ],
+                      const SizedBox(height: 28),
+                      for (final section in song.document.sections) ...[
+                        if (section.label != null) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16, bottom: 8),
+                            child: Text(
+                              _localizedSectionLabel(section.label!),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          ),
+                        ],
+                        for (final line in section.lines)
+                          ChordLyricLine(
+                            line: line,
+                            fontSize: fontSize,
+                            showChords: settings.showChords,
+                            isTab: section.kind == SongSectionKind.tab,
+                            transposeSemitones: transposition,
+                          ),
+                        const SizedBox(height: 12),
+                      ],
+                    ],
+                  );
+                },
+              );
+            },
           );
-              },
-            ),
         },
       ),
     );
