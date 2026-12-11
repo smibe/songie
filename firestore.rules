@@ -113,6 +113,15 @@ service cloud.firestore {
         && get(roomPath(roomId)).data.ownerUid == request.auth.uid;
     }
 
+    function isRoomAdmin(roomId) {
+      return isRoomParticipant(roomId)
+        && get(roomPath(roomId)).data.adminUids.hasAny([request.auth.uid]);
+    }
+
+    function canManageRoom(roomId) {
+      return isRoomOwner(roomId) || isRoomAdmin(roomId);
+    }
+
     function isGroupReadableSong(songId) {
       return songId is string
         && exists(songPath(songId))
@@ -128,6 +137,7 @@ service cloud.firestore {
             'ownerName',
             'status',
             'participantUids',
+            'adminUids',
             'currentSongId',
             'currentSongTitle',
             'currentSongArtist',
@@ -145,6 +155,7 @@ service cloud.firestore {
             'ownerName',
             'status',
             'participantUids',
+            'adminUids',
             'currentSongId',
             'currentSongTitle',
             'currentSongArtist',
@@ -164,6 +175,7 @@ service cloud.firestore {
             == get(memberPath(request.auth.uid)).data.displayName
           && request.resource.data.status == 'active'
           && request.resource.data.participantUids == [request.auth.uid]
+          && request.resource.data.adminUids == []
           && request.resource.data.currentSongId == null
           && request.resource.data.currentSongTitle == null
           && request.resource.data.currentSongArtist == null
@@ -184,7 +196,7 @@ service cloud.firestore {
       }
 
       function validRoomSongUpdate() {
-        return isRoomOwner(roomId)
+        return canManageRoom(roomId)
           && resource.data.status == 'active'
           && request.resource.data.status == 'active'
           && request.resource.data.diff(resource.data).affectedKeys()
@@ -209,7 +221,7 @@ service cloud.firestore {
       }
 
       function validRoomTranspositionUpdate() {
-        return isRoomOwner(roomId)
+        return canManageRoom(roomId)
           && resource.data.status == 'active'
           && resource.data.currentSongId is string
           && request.resource.data.diff(resource.data).affectedKeys()
@@ -217,6 +229,18 @@ service cloud.firestore {
           && request.resource.data.transpositionSemitones is int
           && request.resource.data.transpositionSemitones >= -11
           && request.resource.data.transpositionSemitones <= 11
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      function validRoomAdminsUpdate() {
+        return isRoomOwner(roomId)
+          && resource.data.status == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['adminUids', 'updatedAt'])
+          && request.resource.data.adminUids is list
+          && request.resource.data.adminUids.size() <= 29
+          && !request.resource.data.adminUids.hasAny([resource.data.ownerUid])
+          && request.resource.data.adminUids.hasOnly(resource.data.participantUids)
           && request.resource.data.updatedAt == request.time;
       }
 
@@ -272,6 +296,7 @@ service cloud.firestore {
       allow create: if isApprovedSongieMember() && validRoomCreate();
       allow update: if validRoomSongUpdate()
         || validRoomTranspositionUpdate()
+        || validRoomAdminsUpdate()
         || validRoomClose()
         || validRoomJoin()
         || validRoomLeave();
@@ -319,11 +344,11 @@ service cloud.firestore {
         allow update: if isRoomParticipant(roomId)
           && roomIsActive()
           && (validVote()
-            || (isRoomOwner(roomId)
+            || (canManageRoom(roomId)
               && request.resource.data.diff(resource.data).affectedKeys()
                 .hasOnly(['position'])
               && request.resource.data.position is timestamp));
-        allow delete: if isRoomOwner(roomId) && roomIsActive();
+        allow delete: if canManageRoom(roomId) && roomIsActive();
       }
 
       match /participants/{participantUid} {
