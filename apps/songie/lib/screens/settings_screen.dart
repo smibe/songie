@@ -82,6 +82,35 @@ class SettingsScreen extends StatelessWidget {
                   unawaited(settings.setAutoScrollEnabled(value));
                 },
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 4),
+                child: Row(
+                  children: [
+                    const Expanded(child: Text('Standard-Scrolltempo')),
+                    Text('${settings.autoScrollSpeed.round()} px/s'),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Slider.adaptive(
+                  min: SongieSettings.minAutoScrollSpeed,
+                  max: SongieSettings.maxAutoScrollSpeed,
+                  divisions: 18,
+                  value: settings.autoScrollSpeed,
+                  onChanged: (value) {
+                    unawaited(settings.setAutoScrollSpeed(value));
+                  },
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
+                child: Text(
+                  'Wird als Vorgabe für neu geöffnete Lieder verwendet. '
+                  'Das Tempo kann im Lied jederzeit angepasst werden.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
               const Divider(height: 1),
               SwitchListTile.adaptive(
                 contentPadding: const EdgeInsets.symmetric(
