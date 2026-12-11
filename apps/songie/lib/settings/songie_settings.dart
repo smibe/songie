@@ -9,6 +9,7 @@ class SongieSettings extends ChangeNotifier {
   static const _lyricsFontSizeKey = 'lyricsFontSize';
   static const _themeModeKey = 'themeMode';
   static const _keepScreenOnKey = 'keepScreenOnWhileReading';
+  static const _autoScrollEnabledKey = 'autoScrollEnabled';
   static const minLyricsFontSize = 16.0;
   static const maxLyricsFontSize = 36.0;
   static const defaultLyricsFontSize = 24.0;
@@ -19,11 +20,13 @@ class SongieSettings extends ChangeNotifier {
   double _lyricsFontSize = defaultLyricsFontSize;
   ThemeMode _themeMode = ThemeMode.system;
   bool _keepScreenOnWhileReading = true;
+  bool _autoScrollEnabled = true;
 
   bool get showChords => _showChords;
   double get lyricsFontSize => _lyricsFontSize;
   ThemeMode get themeMode => _themeMode;
   bool get keepScreenOnWhileReading => _keepScreenOnWhileReading;
+  bool get autoScrollEnabled => _autoScrollEnabled;
 
   static Future<SongieSettings> load() async {
     final preferences = SharedPreferencesAsync();
@@ -40,6 +43,8 @@ class SongieSettings extends ChangeNotifier {
     };
     settings._keepScreenOnWhileReading =
         await preferences.getBool(_keepScreenOnKey) ?? true;
+    settings._autoScrollEnabled =
+        await preferences.getBool(_autoScrollEnabledKey) ?? true;
     return settings;
   }
 
@@ -69,6 +74,13 @@ class SongieSettings extends ChangeNotifier {
       ThemeMode.system => 'system',
     };
     await _preferences.setString(_themeModeKey, storedValue);
+  }
+
+  Future<void> setAutoScrollEnabled(bool value) async {
+    if (_autoScrollEnabled == value) return;
+    _autoScrollEnabled = value;
+    notifyListeners();
+    await _preferences.setBool(_autoScrollEnabledKey, value);
   }
 
   Future<void> setKeepScreenOnWhileReading(bool value) async {
