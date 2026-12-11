@@ -747,6 +747,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             child: SongReaderContent(
                                               song: songForDisplay,
                                               settings: widget.settings,
+                                              enableAutoScroll: true,
                                               songRepository: widget.songRepository,
                                               userId: _user?.uid,
                                             ),
