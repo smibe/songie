@@ -59,7 +59,8 @@ class SongReaderContent extends StatefulWidget {
 class _SongReaderContentState extends State<SongReaderContent> {
   final ScrollController _scrollController = ScrollController();
   bool _autoScrollActive = false;
-  double _scrollSpeed = 35;
+
+  double get _scrollSpeed => settings.autoScrollSpeed;
 
   SongieSong get song => widget.song;
   SongieSettings get settings => widget.settings;
@@ -313,7 +314,7 @@ class _SongReaderContentState extends State<SongReaderContent> {
                                     value: _scrollSpeed,
                                     label: '${_scrollSpeed.round()} px/s',
                                     onChanged: (value) {
-                                      setState(() => _scrollSpeed = value);
+                                      unawaited(settings.setAutoScrollSpeed(value));
                                     },
                                   ),
                                 ),
