@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../data/song.dart';
 import '../data/song_repository.dart';
+import '../data/songie_room.dart';
 import '../services/songie_screen_wake_lock.dart';
 import '../settings/songie_settings.dart';
 import '../widgets/chord_lyric_line.dart';
@@ -36,6 +37,7 @@ class SongReaderContent extends StatelessWidget {
     this.userId,
     this.performanceMode = false,
     this.roomTranspositionSemitones,
+    this.roomStream,
     super.key,
   });
 
@@ -45,6 +47,7 @@ class SongReaderContent extends StatelessWidget {
   final String? userId;
   final bool performanceMode;
   final int? roomTranspositionSemitones;
+  final Stream<SongieRoom?>? roomStream;
 
   Future<void> _saveTransposition(BuildContext context, int semitones) async {
     final repository = songRepository;
@@ -68,16 +71,23 @@ class SongReaderContent extends StatelessWidget {
   Widget build(BuildContext context) {
     return _SongReaderWakeLock(
       settings: settings,
-      child: StreamBuilder<Map<String, SongPreference>>(
-        stream: songRepository == null || userId == null
-            ? null
-            : songRepository!.watchMySongPreferences(uid: userId!),
-        builder: (context, preferenceSnapshot) {
-          final personalTransposition =
-              preferenceSnapshot.data?[song.id]?.transpositionSemitones ?? 0;
-          final transposition =
-              roomTranspositionSemitones ?? personalTransposition;
-          return AnimatedBuilder(
+      child: StreamBuilder<SongieRoom?>(
+        stream: roomStream,
+        builder: (context, roomSnapshot) {
+          final sharedTransposition = roomStream == null
+              ? roomTranspositionSemitones
+              : roomSnapshot.data?.transpositionSemitones ??
+                  roomTranspositionSemitones;
+          return StreamBuilder<Map<String, SongPreference>>(
+            stream: songRepository == null || userId == null
+                ? null
+                : songRepository!.watchMySongPreferences(uid: userId!),
+            builder: (context, preferenceSnapshot) {
+              final personalTransposition =
+                  preferenceSnapshot.data?[song.id]?.transpositionSemitones ?? 0;
+              final transposition =
+                  sharedTransposition ?? personalTransposition;
+              return AnimatedBuilder(
         animation: settings,
         builder: (context, _) {
           final fontSize =
@@ -114,7 +124,7 @@ class SongReaderContent extends StatelessWidget {
                       ),
                 ),
               ],
-              if (settings.showChords && roomTranspositionSemitones != null) ...[
+              if (settings.showChords && sharedTransposition != null) ...[
                 const SizedBox(height: 8),
                 Text(
                   'Gemeinsame Tonart im Raum',
@@ -191,8 +201,8 @@ class SongReaderContent extends StatelessWidget {
               ],
             ],
           );
-        },
-      );
+              },
+            ),
         },
       ),
     );
