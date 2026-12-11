@@ -468,7 +468,9 @@ class _RoomScreenState extends State<RoomScreen> {
     SongieRoom room,
     SongieRoomParticipant participant,
   ) async {
-    if (!room.isOwner(widget.uid) || _busy || participant.uid == room.ownerUid) {
+    if (!room.isOwner(widget.uid) ||
+        _busy ||
+        participant.uid == room.ownerUid) {
       return;
     }
     final makeAdmin = !room.isAdmin(participant.uid);
@@ -921,7 +923,8 @@ class _RoomScreenState extends State<RoomScreen> {
                                 selectedAt: room.selectedAt,
                                 isOwner:
                                     room.ownerUid == participants[index].uid,
-                                isAdmin: room.isAdmin(participants[index].uid),
+                                isAdmin:
+                                    room.isAdmin(participants[index].uid),
                                 canManageAdmins: room.isOwner(widget.uid) &&
                                     participants[index].uid != room.ownerUid,
                                 onToggleAdmin: () => _toggleRoomAdmin(
@@ -996,7 +999,9 @@ class _ParticipantTile extends StatelessWidget {
         ),
       ),
       title: Text(name),
-      subtitle: Text(isOwner ? 'Raumbesitzer' : (isAdmin ? 'Raum-Admin' : 'Mitglied')),
+      subtitle: Text(
+        isOwner ? 'Raumbesitzer' : (isAdmin ? 'Raum-Admin' : 'Mitglied'),
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1011,9 +1016,13 @@ class _ParticipantTile extends StatelessWidget {
           ],
           if (canManageAdmins)
             IconButton(
-              tooltip: isAdmin ? 'Admin-Rechte entziehen' : 'Zum Raum-Admin ernennen',
+              tooltip: isAdmin
+                  ? 'Admin-Rechte entziehen'
+                  : 'Zum Raum-Admin ernennen',
               onPressed: onToggleAdmin,
-              icon: Icon(isAdmin ? Icons.admin_panel_settings : Icons.shield_outlined),
+              icon: Icon(
+                isAdmin ? Icons.admin_panel_settings : Icons.shield_outlined,
+              ),
             ),
         ],
       ),
