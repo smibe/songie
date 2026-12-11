@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart';
+
 import 'package:chordpro/chordpro.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -56,9 +58,11 @@ class SongReaderContent extends StatefulWidget {
   State<SongReaderContent> createState() => _SongReaderContentState();
 }
 
-class _SongReaderContentState extends State<SongReaderContent> {
+class _SongReaderContentState extends State<SongReaderContent>
+    with SingleTickerProviderStateMixin {
   final ScrollController _scrollController = ScrollController();
-  Timer? _autoScrollTimer;
+  late final Ticker _autoScrollTicker;
+  Duration _lastTickElapsed = Duration.zero;
   bool _autoScrollActive = false;
   double _scrollSpeed = 35;
 
@@ -70,6 +74,27 @@ class _SongReaderContentState extends State<SongReaderContent> {
   int? get roomTranspositionSemitones => widget.roomTranspositionSemitones;
   Stream<SongieRoom?>? get roomStream => widget.roomStream;
 
+  @override
+  void initState() {
+    super.initState();
+    _autoScrollTicker = createTicker(_onAutoScrollTick);
+  }
+
+  void _onAutoScrollTick(Duration elapsed) {
+    if (!_scrollController.hasClients) return;
+    final delta = elapsed - _lastTickElapsed;
+    _lastTickElapsed = elapsed;
+    final position = _scrollController.position;
+    final nextOffset = position.pixels +
+        _scrollSpeed * delta.inMicroseconds / Duration.microsecondsPerSecond;
+    if (nextOffset >= position.maxScrollExtent) {
+      _scrollController.jumpTo(position.maxScrollExtent);
+      _stopAutoScroll();
+    } else if (delta > Duration.zero) {
+      _scrollController.jumpTo(nextOffset);
+    }
+  }
+
   void _toggleAutoScroll() {
     if (_autoScrollActive) {
       _stopAutoScroll();
@@ -79,23 +104,13 @@ class _SongReaderContentState extends State<SongReaderContent> {
         _scrollController.position.maxScrollExtent <= 0) {
       return;
     }
+    _lastTickElapsed = Duration.zero;
     setState(() => _autoScrollActive = true);
-    _autoScrollTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
-      if (!_scrollController.hasClients) return;
-      final position = _scrollController.position;
-      final nextOffset = position.pixels + _scrollSpeed * 0.05;
-      if (nextOffset >= position.maxScrollExtent) {
-        _scrollController.jumpTo(position.maxScrollExtent);
-        _stopAutoScroll();
-      } else {
-        _scrollController.jumpTo(nextOffset);
-      }
-    });
+    _autoScrollTicker.start();
   }
 
   void _stopAutoScroll() {
-    _autoScrollTimer?.cancel();
-    _autoScrollTimer = null;
+    _autoScrollTicker.stop();
     if (_autoScrollActive && mounted) {
       setState(() => _autoScrollActive = false);
     }
@@ -110,7 +125,7 @@ class _SongReaderContentState extends State<SongReaderContent> {
 
   @override
   void dispose() {
-    _autoScrollTimer?.cancel();
+    _autoScrollTicker.dispose();
     _scrollController.dispose();
     super.dispose();
   }
