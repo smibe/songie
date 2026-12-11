@@ -16,6 +16,7 @@ class SongieRoom {
     required this.selectedByName,
     required this.selectedAt,
     this.transpositionSemitones = 0,
+    this.adminUids = const [],
   });
 
   factory SongieRoom.fromFirestore({
@@ -48,6 +49,9 @@ class SongieRoom {
           ? data['selectedByName'] as String
           : null,
       selectedAt: _asDateTime(data['selectedAt']),
+      adminUids: data['adminUids'] is List
+          ? (data['adminUids'] as List).whereType<String>().toList(growable: false)
+          : const [],
       transpositionSemitones: data['transpositionSemitones'] is num
           ? (data['transpositionSemitones'] as num)
               .toInt()
@@ -70,10 +74,15 @@ class SongieRoom {
   final String? selectedByName;
   final DateTime? selectedAt;
   final int transpositionSemitones;
+  final List<String> adminUids;
 
   bool get isActive => status == 'active';
 
   bool isOwner(String uid) => ownerUid == uid;
+
+  bool isAdmin(String uid) => adminUids.contains(uid);
+
+  bool canManage(String uid) => isOwner(uid) || isAdmin(uid);
 }
 
 class SongieRoomQueueEntry {
