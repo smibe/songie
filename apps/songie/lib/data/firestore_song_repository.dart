@@ -141,7 +141,11 @@ class FirestoreSongRepository implements SongRepository {
     required int semitones,
   }) {
     if (semitones < -11 || semitones > 11) {
-      throw ArgumentError.value(semitones, 'semitones', 'Must be between -11 and 11.');
+      throw ArgumentError.value(
+        semitones,
+        'semitones',
+        'Must be between -11 and 11.',
+      );
     }
     return _updateMySongPreference(
       uid: uid,
