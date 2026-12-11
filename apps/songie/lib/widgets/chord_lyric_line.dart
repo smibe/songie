@@ -129,9 +129,9 @@ class ChordLyricLine extends StatelessWidget {
 
               final chordPainter = TextPainter(
                 text: TextSpan(
-          text: transposeChordSymbol(chord.symbol, transposeSemitones),
-          style: chordStyle,
-        ),
+                  text: transposeChordSymbol(chord.symbol, transposeSemitones),
+                  style: chordStyle,
+                ),
                 textDirection: textDirection,
                 textScaler: textScaler,
               )..layout();
