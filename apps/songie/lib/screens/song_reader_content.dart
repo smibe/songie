@@ -190,29 +190,6 @@ class _SongReaderContentState extends State<SongReaderContent> {
                           ),
                         ),
                       Expanded(
-                                child: Slider(
-                                  min: 10,
-                                  max: 100,
-                                  divisions: 18,
-                                  value: _scrollSpeed,
-                                  label: '${_scrollSpeed.round()} px/s',
-                                  onChanged: (value) {
-                                    setState(() => _scrollSpeed = value);
-                                  },
-                                ),
-                              ),
-                              SizedBox(
-                                width: 34,
-                                child: Text(
-                                  '${_scrollSpeed.round()}',
-                                  textAlign: TextAlign.end,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      Expanded(
                         child: NotificationListener<UserScrollNotification>(
                           onNotification: _onUserScroll,
                           child: ListView(
