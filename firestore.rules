@@ -460,11 +460,13 @@ service cloud.firestore {
           return request.resource.data.keys().hasAll([
               'rating',
               'hidden',
+              'transpositionSemitones',
               'updatedAt'
             ])
             && request.resource.data.keys().hasOnly([
               'rating',
               'hidden',
+              'transpositionSemitones',
               'updatedAt'
             ])
             && (
@@ -476,6 +478,9 @@ service cloud.firestore {
               )
             )
             && request.resource.data.hidden is bool
+            && request.resource.data.transpositionSemitones is int
+            && request.resource.data.transpositionSemitones >= -11
+            && request.resource.data.transpositionSemitones <= 11
             && request.resource.data.updatedAt == request.time
             && canAccessPersonalSong(songId);
         }
