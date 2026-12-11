@@ -49,6 +49,13 @@ abstract interface class SongRepository {
     required bool hidden,
   });
 
+  /// Stores the current user's preferred transposition for one song.
+  Future<void> setMySongTransposition({
+    required String uid,
+    required String songId,
+    required int semitones,
+  });
+
   /// Permanently removes a song from the shared catalog.
   Future<void> deleteSong({required String id});
 }
