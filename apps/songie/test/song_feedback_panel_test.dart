@@ -17,10 +17,12 @@ void main() {
     final preference = SongPreference.fromFirestore({
       'rating': 4,
       'hidden': true,
+      'transpositionSemitones': -3,
     });
 
     expect(preference.rating, 4);
     expect(preference.hidden, isTrue);
+    expect(preference.transpositionSemitones, -3);
   });
 
   test('SongPreference ignores ratings outside the one-to-five range', () {
