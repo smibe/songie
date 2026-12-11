@@ -1,3 +1,4 @@
+import 'package:chordpro/chordpro.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -40,6 +41,8 @@ class _RoomScreenState extends State<RoomScreen> {
   late final Stream<List<SongieRoomQueueEntry>> _queueStream;
   late final Stream<List<SongieSong>> _songsStream;
   bool _busy = false;
+  int? _lastObservedTransposition;
+  String? _lastObservedSongId;
 
   @override
   void initState() {
@@ -393,6 +396,25 @@ class _RoomScreenState extends State<RoomScreen> {
     );
   }
 
+  Future<void> _changeRoomTransposition(
+    SongieRoom room,
+    int semitones,
+  ) async {
+    if (!room.isOwner(widget.uid) || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.roomRepository.setRoomTransposition(
+        room: room,
+        uid: widget.uid,
+        semitones: semitones,
+      );
+    } catch (error) {
+      _showError('Die Tonart konnte nicht geändert werden: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _openSuggestedSong(
     SongieRoom room,
     List<SongieSong> songs,
@@ -430,6 +452,7 @@ class _RoomScreenState extends State<RoomScreen> {
             settings: widget.settings,
             songRepository: widget.songRepository,
             userId: widget.uid,
+            roomTranspositionSemitones: room.transpositionSemitones,
           ),
         ),
       );
@@ -616,7 +639,30 @@ class _RoomScreenState extends State<RoomScreen> {
                       break;
                     }
                   }
-                  final openedCount = participants
+                  if (_lastObservedSongId == room.currentSongId &&
+            _lastObservedTransposition != null &&
+            _lastObservedTransposition != room.transpositionSemitones &&
+            widget.settings.showChords) {
+          final previous = _lastObservedTransposition!;
+          final next = room.transpositionSemitones;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Der Raumbesitzer hat die Transponierung auf '
+                    '${next > 0 ? '+' : ''}$next Halbtöne geändert.',
+                  ),
+                ),
+              );
+          });
+        }
+        _lastObservedSongId = room.currentSongId;
+        _lastObservedTransposition = room.transpositionSemitones;
+
+        final openedCount = participants
                       .where(
                         (participant) => participant.hasOpened(
                           room.currentSongId,
@@ -725,6 +771,51 @@ class _RoomScreenState extends State<RoomScreen> {
                                     if (currentSong.artist.isNotEmpty) ...[
                                       const SizedBox(height: 4),
                                       Text(currentSong.artist),
+                                    ],
+                                    if (room.isOwner(widget.uid) ||
+                                        widget.settings.showChords) ...[
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              'Tonart: ${currentSong.key.isEmpty ? 'unbekannt' : transposeChordSymbol(currentSong.key, room.transpositionSemitones)}'
+                                              '${room.transpositionSemitones == 0 ? '' : ' (${room.transpositionSemitones > 0 ? '+' : ''}${room.transpositionSemitones})'}',
+                                              style: Theme.of(context).textTheme.bodyMedium,
+                                            ),
+                                          ),
+                                          if (room.isOwner(widget.uid)) ...[
+                                            IconButton(
+                                              tooltip: 'Einen Halbton tiefer',
+                                              onPressed: _busy || room.transpositionSemitones <= -11
+                                                  ? null
+                                                  : () => _changeRoomTransposition(
+                                                        room,
+                                                        room.transpositionSemitones - 1,
+                                                      ),
+                                              icon: const Icon(Icons.remove_circle_outline),
+                                            ),
+                                            IconButton(
+                                              tooltip: 'Einen Halbton höher',
+                                              onPressed: _busy || room.transpositionSemitones >= 11
+                                                  ? null
+                                                  : () => _changeRoomTransposition(
+                                                        room,
+                                                        room.transpositionSemitones + 1,
+                                                      ),
+                                              icon: const Icon(Icons.add_circle_outline),
+                                            ),
+                                            if (room.transpositionSemitones != 0)
+                                              IconButton(
+                                                tooltip: 'Originaltonart',
+                                                onPressed: _busy
+                                                    ? null
+                                                    : () => _changeRoomTransposition(room, 0),
+                                                icon: const Icon(Icons.restart_alt),
+                                              ),
+                                          ],
+                                        ],
+                                      ),
                                     ],
                                     const SizedBox(height: 8),
                                     Text(
