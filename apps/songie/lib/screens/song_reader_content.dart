@@ -29,13 +29,14 @@ String _localizedSectionLabel(String label) {
   return value;
 }
 
-class SongReaderContent extends StatelessWidget {
+class SongReaderContent extends StatefulWidget {
   const SongReaderContent({
     required this.song,
     required this.settings,
     this.songRepository,
     this.userId,
     this.performanceMode = false,
+    this.enableAutoScroll = false,
     this.roomTranspositionSemitones,
     this.roomStream,
     super.key,
@@ -46,8 +47,72 @@ class SongReaderContent extends StatelessWidget {
   final SongRepository? songRepository;
   final String? userId;
   final bool performanceMode;
+  final bool enableAutoScroll;
   final int? roomTranspositionSemitones;
   final Stream<SongieRoom?>? roomStream;
+
+  @override
+  State<SongReaderContent> createState() => _SongReaderContentState();
+}
+
+class _SongReaderContentState extends State<SongReaderContent> {
+  final ScrollController _scrollController = ScrollController();
+  Timer? _autoScrollTimer;
+  bool _autoScrollActive = false;
+  double _scrollSpeed = 35;
+
+  SongieSong get song => widget.song;
+  SongieSettings get settings => widget.settings;
+  SongRepository? get songRepository => widget.songRepository;
+  String? get userId => widget.userId;
+  bool get performanceMode => widget.performanceMode;
+  int? get roomTranspositionSemitones => widget.roomTranspositionSemitones;
+  Stream<SongieRoom?>? get roomStream => widget.roomStream;
+
+  void _toggleAutoScroll() {
+    if (_autoScrollActive) {
+      _stopAutoScroll();
+      return;
+    }
+    if (!_scrollController.hasClients ||
+        _scrollController.position.maxScrollExtent <= 0) {
+      return;
+    }
+    setState(() => _autoScrollActive = true);
+    _autoScrollTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
+      if (!_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      final nextOffset = position.pixels + _scrollSpeed * 0.05;
+      if (nextOffset >= position.maxScrollExtent) {
+        _scrollController.jumpTo(position.maxScrollExtent);
+        _stopAutoScroll();
+      } else {
+        _scrollController.jumpTo(nextOffset);
+      }
+    });
+  }
+
+  void _stopAutoScroll() {
+    _autoScrollTimer?.cancel();
+    _autoScrollTimer = null;
+    if (_autoScrollActive && mounted) {
+      setState(() => _autoScrollActive = false);
+    }
+  }
+
+  bool _onUserScroll(UserScrollNotification notification) {
+    if (_autoScrollActive && notification.direction != ScrollDirection.idle) {
+      _stopAutoScroll();
+    }
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _autoScrollTimer?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   Future<void> _saveTransposition(BuildContext context, int semitones) async {
     final repository = songRepository;
@@ -107,12 +172,61 @@ class SongReaderContent extends StatelessWidget {
                   final transpositionLabel = transposition == 0
                       ? ''
                       : ' (${transposition > 0 ? '+' : ''}$transposition)';
-                  return ListView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: performanceMode ? 32 : 24,
-                      vertical: performanceMode ? 28 : 24,
-                    ),
+                  return Column(
                     children: [
+                      if (widget.enableAutoScroll)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
+                          child: Row(
+                            children: [
+                              IconButton(
+                                tooltip: _autoScrollActive
+                                    ? 'Autoscroll pausieren'
+                                    : 'Autoscroll starten',
+                                onPressed: _toggleAutoScroll,
+                                icon: Icon(
+                                  _autoScrollActive
+                                      ? Icons.pause_circle_outline
+                                      : Icons.play_circle_outline,
+                                ),
+                              ),
+                              const Text('Autoscroll'),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Slider(
+                                  min: 10,
+                                  max: 100,
+                                  divisions: 18,
+                                  value: _scrollSpeed,
+                                  label: '${_scrollSpeed.round()} px/s',
+                                  onChanged: (value) {
+                                    setState(() => _scrollSpeed = value);
+                                  },
+                                ),
+                              ),
+                              SizedBox(
+                                width: 42,
+                                child: Text(
+                                  '${_scrollSpeed.round()}',
+                                  textAlign: TextAlign.end,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Expanded(
+                        child: NotificationListener<UserScrollNotification>(
+                          onNotification: _onUserScroll,
+                          child: ListView(
+                            controller: _scrollController,
+                            padding: EdgeInsets.fromLTRB(
+                              performanceMode ? 32 : 24,
+                              performanceMode ? 28 : 24,
+                              performanceMode ? 32 : 24,
+                              48,
+                            ),
+                            children: [
                       Text(
                         song.title,
                         style:
@@ -237,6 +351,10 @@ class SongReaderContent extends StatelessWidget {
                           ),
                         const SizedBox(height: 12),
                       ],
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
                   );
                 },
