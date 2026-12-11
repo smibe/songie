@@ -177,22 +177,22 @@ class _SongReaderContentState extends State<SongReaderContent> {
                     children: [
                       if (widget.enableAutoScroll)
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                           child: Row(
                             children: [
-                              IconButton(
-                                tooltip: _autoScrollActive
-                                    ? 'Autoscroll pausieren'
-                                    : 'Autoscroll starten',
+                              FilledButton.icon(
                                 onPressed: _toggleAutoScroll,
                                 icon: Icon(
                                   _autoScrollActive
-                                      ? Icons.pause_circle_outline
-                                      : Icons.play_circle_outline,
+                                      ? Icons.pause
+                                      : Icons.play_arrow,
+                                ),
+                                label: Text(
+                                  _autoScrollActive ? 'Pause' : 'Start',
                                 ),
                               ),
-                              const Text('Autoscroll'),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 12),
+                              const Text('Tempo'),
                               Expanded(
                                 child: Slider(
                                   min: 10,
@@ -206,7 +206,7 @@ class _SongReaderContentState extends State<SongReaderContent> {
                                 ),
                               ),
                               SizedBox(
-                                width: 42,
+                                width: 34,
                                 child: Text(
                                   '${_scrollSpeed.round()}',
                                   textAlign: TextAlign.end,
