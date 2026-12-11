@@ -10,9 +10,13 @@ class SongieSettings extends ChangeNotifier {
   static const _themeModeKey = 'themeMode';
   static const _keepScreenOnKey = 'keepScreenOnWhileReading';
   static const _autoScrollEnabledKey = 'autoScrollEnabled';
+  static const _autoScrollSpeedKey = 'autoScrollSpeed';
   static const minLyricsFontSize = 16.0;
   static const maxLyricsFontSize = 36.0;
   static const defaultLyricsFontSize = 24.0;
+  static const minAutoScrollSpeed = 10.0;
+  static const maxAutoScrollSpeed = 100.0;
+  static const defaultAutoScrollSpeed = 35.0;
 
   final SharedPreferencesAsync _preferences;
 
@@ -21,12 +25,14 @@ class SongieSettings extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
   bool _keepScreenOnWhileReading = true;
   bool _autoScrollEnabled = true;
+  double _autoScrollSpeed = defaultAutoScrollSpeed;
 
   bool get showChords => _showChords;
   double get lyricsFontSize => _lyricsFontSize;
   ThemeMode get themeMode => _themeMode;
   bool get keepScreenOnWhileReading => _keepScreenOnWhileReading;
   bool get autoScrollEnabled => _autoScrollEnabled;
+  double get autoScrollSpeed => _autoScrollSpeed;
 
   static Future<SongieSettings> load() async {
     final preferences = SharedPreferencesAsync();
@@ -45,6 +51,9 @@ class SongieSettings extends ChangeNotifier {
         await preferences.getBool(_keepScreenOnKey) ?? true;
     settings._autoScrollEnabled =
         await preferences.getBool(_autoScrollEnabledKey) ?? true;
+    settings._autoScrollSpeed =
+        await preferences.getDouble(_autoScrollSpeedKey) ??
+            defaultAutoScrollSpeed;
     return settings;
   }
 
@@ -81,6 +90,15 @@ class SongieSettings extends ChangeNotifier {
     _autoScrollEnabled = value;
     notifyListeners();
     await _preferences.setBool(_autoScrollEnabledKey, value);
+  }
+
+  Future<void> setAutoScrollSpeed(double value) async {
+    final clamped =
+        value.clamp(minAutoScrollSpeed, maxAutoScrollSpeed).toDouble();
+    if (_autoScrollSpeed == clamped) return;
+    _autoScrollSpeed = clamped;
+    notifyListeners();
+    await _preferences.setDouble(_autoScrollSpeedKey, clamped);
   }
 
   Future<void> setKeepScreenOnWhileReading(bool value) async {
