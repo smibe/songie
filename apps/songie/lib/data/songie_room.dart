@@ -49,7 +49,7 @@ class SongieRoom {
           : null,
       selectedAt: _asDateTime(data['selectedAt']),
       transpositionSemitones: data['transpositionSemitones'] is num
-          ? (data['transpositionSemitones'] as num).toInt().clamp(-11, 11)
+          ? (data['transpositionSemitones'] as num).toInt().clamp(-11, 11).toInt()
           : 0,
     );
   }
