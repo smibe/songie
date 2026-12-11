@@ -6,6 +6,13 @@ import 'package:songie/data/song_repository.dart';
 import 'package:songie/screens/song_reader_content.dart';
 
 void main() {
+  test('SongPreference reads personal transposition', () {
+    final preference = SongPreference.fromFirestore({
+      'transpositionSemitones': 3,
+    });
+    expect(preference.transpositionSemitones, 3);
+  });
+
   test('SongPreference reads valid personal rating and hidden state', () {
     final preference = SongPreference.fromFirestore({
       'rating': 4,
@@ -70,6 +77,7 @@ void main() {
 class _FakeSongRepository implements SongRepository {
   int? savedRating;
   bool? savedHidden;
+  int? savedTransposition;
 
   @override
   Future<void> createSong({
@@ -111,6 +119,15 @@ class _FakeSongRepository implements SongRepository {
     required int? rating,
   }) async {
     savedRating = rating;
+  }
+
+  @override
+  Future<void> setMySongTransposition({
+    required String uid,
+    required String songId,
+    required int semitones,
+  }) async {
+    savedTransposition = semitones;
   }
 
   @override
