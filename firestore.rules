@@ -148,6 +148,7 @@ service cloud.firestore {
             'currentSongId',
             'currentSongTitle',
             'currentSongArtist',
+            'transpositionSemitones',
             'selectedByUid',
             'selectedByName',
             'selectedAt',
@@ -166,6 +167,7 @@ service cloud.firestore {
           && request.resource.data.currentSongId == null
           && request.resource.data.currentSongTitle == null
           && request.resource.data.currentSongArtist == null
+          && request.resource.data.transpositionSemitones == 0
           && request.resource.data.selectedByUid == null
           && request.resource.data.selectedByName == null
           && request.resource.data.selectedAt == null
