@@ -51,6 +51,13 @@ class _SongRepository implements SongRepository {
   }) async {}
 
   @override
+  Future<void> setMySongTransposition({
+    required String uid,
+    required String songId,
+    required int semitones,
+  }) async {}
+
+  @override
   Future<void> setMySongHidden({
     required String uid,
     required String songId,
