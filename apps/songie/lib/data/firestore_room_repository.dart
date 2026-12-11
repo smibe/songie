@@ -418,6 +418,7 @@ class FirestoreRoomRepository {
 
       transaction.update(roomReference, {
         'participantUids': FieldValue.arrayRemove([uid]),
+        'adminUids': FieldValue.arrayRemove([uid]),
         'updatedAt': FieldValue.serverTimestamp(),
       });
       transaction.delete(participantReference);
