@@ -641,28 +641,29 @@ class _RoomScreenState extends State<RoomScreen> {
                     }
                   }
                   if (_lastObservedSongId == room.currentSongId &&
-            _lastObservedTransposition != null &&
-            _lastObservedTransposition != room.transpositionSemitones &&
-            widget.settings.showChords) {
-          final next = room.transpositionSemitones;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Der Raumbesitzer hat die Transponierung auf '
-                    '${next > 0 ? '+' : ''}$next Halbtöne geändert.',
-                  ),
-                ),
-              );
-          });
-        }
-        _lastObservedSongId = room.currentSongId;
-        _lastObservedTransposition = room.transpositionSemitones;
+                      _lastObservedTransposition != null &&
+                      _lastObservedTransposition !=
+                          room.transpositionSemitones &&
+                      widget.settings.showChords) {
+                    final next = room.transpositionSemitones;
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Der Raumbesitzer hat die Transponierung auf '
+                              '${next > 0 ? '+' : ''}$next Halbtöne geändert.',
+                            ),
+                          ),
+                        );
+                    });
+                  }
+                  _lastObservedSongId = room.currentSongId;
+                  _lastObservedTransposition = room.transpositionSemitones;
 
-        final openedCount = participants
+                  final openedCount = participants
                       .where(
                         (participant) => participant.hasOpened(
                           room.currentSongId,
