@@ -133,6 +133,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                 child: SongReaderContent(
                   song: widget.song,
                   settings: widget.settings,
+                  enableAutoScroll: true,
                   performanceMode: true,
                   roomTranspositionSemitones: widget.roomTranspositionSemitones,
                   roomStream: widget.roomStream,
