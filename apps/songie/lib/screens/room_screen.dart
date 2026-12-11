@@ -453,7 +453,7 @@ class _RoomScreenState extends State<RoomScreen> {
             songRepository: widget.songRepository,
             userId: widget.uid,
             roomTranspositionSemitones: room.transpositionSemitones,
-          roomStream: _roomStream,
+            roomStream: _roomStream,
           ),
         ),
       );
