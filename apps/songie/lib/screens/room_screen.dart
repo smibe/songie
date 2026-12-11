@@ -453,6 +453,7 @@ class _RoomScreenState extends State<RoomScreen> {
             songRepository: widget.songRepository,
             userId: widget.uid,
             roomTranspositionSemitones: room.transpositionSemitones,
+          roomStream: _roomStream,
           ),
         ),
       );
@@ -643,7 +644,6 @@ class _RoomScreenState extends State<RoomScreen> {
             _lastObservedTransposition != null &&
             _lastObservedTransposition != room.transpositionSemitones &&
             widget.settings.showChords) {
-          final previous = _lastObservedTransposition!;
           final next = room.transpositionSemitones;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
