@@ -663,6 +663,17 @@ class _RoomScreenState extends State<RoomScreen> {
                   _lastObservedSongId = room.currentSongId;
                   _lastObservedTransposition = room.transpositionSemitones;
 
+                  final displayedRoomKey = currentSong == null ||
+                          currentSong.key.isEmpty
+                      ? 'unbekannt'
+                      : transposeChordSymbol(
+                          currentSong.key,
+                          room.transpositionSemitones,
+                        );
+                  final roomTranspositionLabel =
+                      room.transpositionSemitones == 0
+                          ? ''
+                          : ' (${room.transpositionSemitones > 0 ? '+' : ''}${room.transpositionSemitones})';
                   final openedCount = participants
                       .where(
                         (participant) => participant.hasOpened(
@@ -780,39 +791,52 @@ class _RoomScreenState extends State<RoomScreen> {
                                         children: [
                                           Expanded(
                                             child: Text(
-                                              'Tonart: ${currentSong.key.isEmpty ? 'unbekannt' : transposeChordSymbol(currentSong.key, room.transpositionSemitones)}'
-                                              '${room.transpositionSemitones == 0 ? '' : ' (${room.transpositionSemitones > 0 ? '+' : ''}${room.transpositionSemitones})'}',
-                                              style: Theme.of(context).textTheme.bodyMedium,
+                                              'Tonart: $displayedRoomKey$roomTranspositionLabel',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodyMedium,
                                             ),
                                           ),
                                           if (room.isOwner(widget.uid)) ...[
                                             IconButton(
                                               tooltip: 'Einen Halbton tiefer',
-                                              onPressed: _busy || room.transpositionSemitones <= -11
+                                              onPressed:
+                                                  _busy || room.transpositionSemitones <= -11
                                                   ? null
                                                   : () => _changeRoomTransposition(
                                                         room,
                                                         room.transpositionSemitones - 1,
                                                       ),
-                                              icon: const Icon(Icons.remove_circle_outline),
+                                              icon: const Icon(
+                                                Icons.remove_circle_outline,
+                                              ),
                                             ),
                                             IconButton(
                                               tooltip: 'Einen Halbton höher',
-                                              onPressed: _busy || room.transpositionSemitones >= 11
+                                              onPressed:
+                                                  _busy || room.transpositionSemitones >= 11
                                                   ? null
                                                   : () => _changeRoomTransposition(
                                                         room,
                                                         room.transpositionSemitones + 1,
                                                       ),
-                                              icon: const Icon(Icons.add_circle_outline),
+                                              icon: const Icon(
+                                                Icons.add_circle_outline,
+                                              ),
                                             ),
                                             if (room.transpositionSemitones != 0)
                                               IconButton(
                                                 tooltip: 'Originaltonart',
                                                 onPressed: _busy
                                                     ? null
-                                                    : () => _changeRoomTransposition(room, 0),
-                                                icon: const Icon(Icons.restart_alt),
+                                                    : () =>
+                                                        _changeRoomTransposition(
+                                                          room,
+                                                          0,
+                                                        ),
+                                                icon: const Icon(
+                                                  Icons.restart_alt,
+                                                ),
                                               ),
                                           ],
                                         ],
