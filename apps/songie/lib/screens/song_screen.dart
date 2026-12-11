@@ -14,6 +14,7 @@ class SongScreen extends StatelessWidget {
     required this.settings,
     required this.songRepository,
     this.userId,
+    this.roomTranspositionSemitones,
     super.key,
   });
 
@@ -21,11 +22,16 @@ class SongScreen extends StatelessWidget {
   final SongieSettings settings;
   final SongRepository songRepository;
   final String? userId;
+  final int? roomTranspositionSemitones;
 
   void _openPerformanceMode(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => PerformanceScreen(song: song, settings: settings),
+        builder: (_) => PerformanceScreen(
+          song: song,
+          settings: settings,
+          roomTranspositionSemitones: roomTranspositionSemitones,
+        ),
       ),
     );
   }
@@ -47,6 +53,7 @@ class SongScreen extends StatelessWidget {
         settings: settings,
         songRepository: songRepository,
         userId: userId,
+        roomTranspositionSemitones: roomTranspositionSemitones,
       ),
     );
   }
@@ -56,11 +63,13 @@ class PerformanceScreen extends StatefulWidget {
   const PerformanceScreen({
     required this.song,
     required this.settings,
+    this.roomTranspositionSemitones,
     super.key,
   });
 
   final SongieSong song;
   final SongieSettings settings;
+  final int? roomTranspositionSemitones;
 
   @override
   State<PerformanceScreen> createState() => _PerformanceScreenState();
@@ -117,6 +126,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                   song: widget.song,
                   settings: widget.settings,
                   performanceMode: true,
+                  roomTranspositionSemitones: roomTranspositionSemitones,
                 ),
               ),
             ),
