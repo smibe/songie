@@ -74,10 +74,14 @@ class SongReaderContent extends StatelessWidget {
       child: StreamBuilder<SongieRoom?>(
         stream: roomStream,
         builder: (context, roomSnapshot) {
+          final room = roomSnapshot.data;
           final sharedTransposition = roomStream == null
               ? roomTranspositionSemitones
-              : roomSnapshot.data?.transpositionSemitones ??
-                  roomTranspositionSemitones;
+              : room == null
+                  ? roomTranspositionSemitones
+                  : room.currentSongId == song.id
+                      ? room.transpositionSemitones
+                      : null;
           return StreamBuilder<Map<String, SongPreference>>(
             stream: songRepository == null || userId == null
                 ? null
