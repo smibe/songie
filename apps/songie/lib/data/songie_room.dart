@@ -15,6 +15,7 @@ class SongieRoom {
     required this.selectedByUid,
     required this.selectedByName,
     required this.selectedAt,
+    this.transpositionSemitones = 0,
   });
 
   factory SongieRoom.fromFirestore({
@@ -47,6 +48,9 @@ class SongieRoom {
           ? data['selectedByName'] as String
           : null,
       selectedAt: _asDateTime(data['selectedAt']),
+      transpositionSemitones: data['transpositionSemitones'] is num
+          ? (data['transpositionSemitones'] as num).toInt().clamp(-11, 11)
+          : 0,
     );
   }
 
@@ -62,6 +66,7 @@ class SongieRoom {
   final String? selectedByUid;
   final String? selectedByName;
   final DateTime? selectedAt;
+  final int transpositionSemitones;
 
   bool get isActive => status == 'active';
 
