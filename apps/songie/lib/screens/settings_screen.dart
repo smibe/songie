@@ -73,6 +73,21 @@ class SettingsScreen extends StatelessWidget {
                   horizontal: 24,
                   vertical: 8,
                 ),
+                title: const Text('Automatisches Scrollen anbieten'),
+                subtitle: const Text(
+                  'Start- und Pause-Steuerung in der Songansicht anzeigen.',
+                ),
+                value: settings.autoScrollEnabled,
+                onChanged: (value) {
+                  unawaited(settings.setAutoScrollEnabled(value));
+                },
+              ),
+              const Divider(height: 1),
+              SwitchListTile.adaptive(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 8,
+                ),
                 title: const Text('Gitarrenakkorde anzeigen'),
                 subtitle: const Text(
                   'Akkordsymbole über dem Liedtext anzeigen.',
