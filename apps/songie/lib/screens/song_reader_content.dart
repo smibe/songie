@@ -243,8 +243,7 @@ class _SongReaderContentState extends State<SongReaderContent> {
                                   ),
                         ),
                       ],
-                      if (!_autoScrollActive)
-                        ExpansionTile(
+                      ExpansionTile(
                         tilePadding: EdgeInsets.zero,
                         childrenPadding: const EdgeInsets.only(bottom: 8),
                         title: const Text('Liedoptionen'),
