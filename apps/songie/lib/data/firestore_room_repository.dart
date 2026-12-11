@@ -167,8 +167,8 @@ class FirestoreRoomRepository {
     required String uid,
     required String displayName,
   }) async {
-    if (!room.isOwner(uid)) {
-      throw StateError('Nur der Raumbesitzer kann ein Lied auswählen.');
+    if (!room.canManage(uid)) {
+      throw StateError('Nur Raum-Admins können ein Lied auswählen.');
     }
     final roomReference = _rooms.doc(room.id);
     final queueReference = roomReference.collection('queue').doc(song.id);
@@ -222,6 +222,7 @@ class FirestoreRoomRepository {
             'ownerName': displayName,
             'status': 'active',
             'participantUids': [uid],
+            'adminUids': <String>[],
             'currentSongId': null,
             'currentSongTitle': null,
             'currentSongArtist': null,
@@ -320,8 +321,8 @@ class FirestoreRoomRepository {
     required String uid,
     required String displayName,
   }) {
-    if (!room.isOwner(uid)) {
-      throw StateError('Nur der Raumbesitzer kann ein Lied auswählen.');
+    if (!room.canManage(uid)) {
+      throw StateError('Nur Raum-Admins können ein Lied auswählen.');
     }
     return _rooms.doc(room.id).update({
       'currentSongId': song.id,
@@ -340,8 +341,8 @@ class FirestoreRoomRepository {
     required String uid,
     required int semitones,
   }) async {
-    if (!room.isOwner(uid)) {
-      throw StateError('Nur der Raumbesitzer kann die Tonart ändern.');
+    if (!room.canManage(uid)) {
+      throw StateError('Nur Raum-Admins können die Tonart ändern.');
     }
     if (semitones < -11 || semitones > 11) {
       throw ArgumentError.value(
@@ -352,6 +353,27 @@ class FirestoreRoomRepository {
     }
     await _rooms.doc(room.id).update({
       'transpositionSemitones': semitones,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> setRoomAdmin({
+    required SongieRoom room,
+    required String ownerUid,
+    required String participantUid,
+    required bool isAdmin,
+  }) async {
+    if (!room.isOwner(ownerUid)) {
+      throw StateError('Nur der Raumbesitzer kann Raum-Admins ernennen.');
+    }
+    if (participantUid == room.ownerUid ||
+        !room.participantUids.contains(participantUid)) {
+      throw ArgumentError.value(participantUid, 'participantUid');
+    }
+    await _rooms.doc(room.id).update({
+      'adminUids': isAdmin
+          ? FieldValue.arrayUnion([participantUid])
+          : FieldValue.arrayRemove([participantUid]),
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
