@@ -204,7 +204,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _selectSong(SongieRoom room, List<SongieSong> songs) async {
-    if (!room.isOwner(widget.uid) || _busy) return;
+    if (!room.canManage(widget.uid) || _busy) return;
     final selectedSong = await _pickSong(songs, 'Lied auswählen');
     if (selectedSong == null || !mounted) return;
 
@@ -251,7 +251,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Widget _buildQueue(SongieRoom room, List<SongieSong> songs) {
     final songsById = {for (final song in songs) song.id: song};
-    final isOwner = room.isOwner(widget.uid);
+    final canManage = room.canManage(widget.uid);
     return StreamBuilder<List<SongieRoomQueueEntry>>(
       stream: _queueStream,
       builder: (context, snapshot) {
@@ -327,7 +327,7 @@ class _RoomScreenState extends State<RoomScreen> {
                                 label: Text('${entry.voterUids.length}'),
                               ),
                             ),
-                            if (isOwner) ...[
+                            if (canManage) ...[
                               IconButton(
                                 tooltip: 'Nach oben',
                                 onPressed: _busy || index == 0
@@ -400,7 +400,7 @@ class _RoomScreenState extends State<RoomScreen> {
     SongieRoom room,
     int semitones,
   ) async {
-    if (!room.isOwner(widget.uid) || _busy) return;
+    if (!room.canManage(widget.uid) || _busy) return;
     setState(() => _busy = true);
     try {
       await widget.roomRepository.setRoomTransposition(
@@ -459,6 +459,29 @@ class _RoomScreenState extends State<RoomScreen> {
       );
     } catch (error) {
       _showError('Das Lied konnte nicht geöffnet werden: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _toggleRoomAdmin(
+    SongieRoom room,
+    SongieRoomParticipant participant,
+  ) async {
+    if (!room.isOwner(widget.uid) || _busy || participant.uid == room.ownerUid) {
+      return;
+    }
+    final makeAdmin = !room.isAdmin(participant.uid);
+    setState(() => _busy = true);
+    try {
+      await widget.roomRepository.setRoomAdmin(
+        room: room,
+        ownerUid: widget.uid,
+        participantUid: participant.uid,
+        isAdmin: makeAdmin,
+      );
+    } catch (error) {
+      _showError('Die Raumrolle konnte nicht geändert werden: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -732,7 +755,7 @@ class _RoomScreenState extends State<RoomScreen> {
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const Spacer(),
-                          if (room.isOwner(widget.uid))
+                          if (room.canManage(widget.uid))
                             TextButton.icon(
                               onPressed:
                                   _busy ? null : () => _selectSong(room, songs),
@@ -765,7 +788,7 @@ class _RoomScreenState extends State<RoomScreen> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      room.isOwner(widget.uid)
+                                      room.canManage(widget.uid)
                                           ? 'Wähle ein Lied aus dem gemeinsamen Katalog aus, das allen im Raum zur Verfügung steht.'
                                           : 'Der Raumbesitzer hat noch kein Lied ausgewählt.',
                                     ),
@@ -784,7 +807,7 @@ class _RoomScreenState extends State<RoomScreen> {
                                       const SizedBox(height: 4),
                                       Text(currentSong.artist),
                                     ],
-                                    if (room.isOwner(widget.uid) ||
+                                    if (room.canManage(widget.uid) ||
                                         widget.settings.showChords) ...[
                                       const SizedBox(height: 12),
                                       Row(
@@ -797,7 +820,7 @@ class _RoomScreenState extends State<RoomScreen> {
                                                   .bodyMedium,
                                             ),
                                           ),
-                                          if (room.isOwner(widget.uid)) ...[
+                                          if (room.canManage(widget.uid)) ...[
                                             IconButton(
                                               tooltip: 'Einen Halbton tiefer',
                                               onPressed:
@@ -898,6 +921,13 @@ class _RoomScreenState extends State<RoomScreen> {
                                 selectedAt: room.selectedAt,
                                 isOwner:
                                     room.ownerUid == participants[index].uid,
+                                isAdmin: room.isAdmin(participants[index].uid),
+                                canManageAdmins: room.isOwner(widget.uid) &&
+                                    participants[index].uid != room.ownerUid,
+                                onToggleAdmin: () => _toggleRoomAdmin(
+                                  room,
+                                  participants[index],
+                                ),
                               ),
                             ],
                           ],
@@ -939,12 +969,18 @@ class _ParticipantTile extends StatelessWidget {
     required this.currentSongId,
     required this.selectedAt,
     required this.isOwner,
+    required this.isAdmin,
+    required this.canManageAdmins,
+    required this.onToggleAdmin,
   });
 
   final SongieRoomParticipant participant;
   final String? currentSongId;
   final DateTime? selectedAt;
   final bool isOwner;
+  final bool isAdmin;
+  final bool canManageAdmins;
+  final VoidCallback onToggleAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -960,21 +996,27 @@ class _ParticipantTile extends StatelessWidget {
         ),
       ),
       title: Text(name),
-      subtitle: isOwner ? const Text('Raumbesitzer') : null,
-      trailing: currentSongId == null
-          ? null
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  opened ? Icons.check_circle : Icons.schedule,
-                  size: 18,
-                  color: opened ? Colors.green : Colors.grey,
-                ),
-                const SizedBox(width: 6),
-                Text(opened ? 'Geöffnet' : 'Noch nicht geöffnet'),
-              ],
+      subtitle: Text(isOwner ? 'Raumbesitzer' : (isAdmin ? 'Raum-Admin' : 'Mitglied')),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (currentSongId != null) ...[
+            Icon(
+              opened ? Icons.check_circle : Icons.schedule,
+              size: 18,
+              color: opened ? Colors.green : Colors.grey,
             ),
+            const SizedBox(width: 6),
+            Text(opened ? 'Geöffnet' : 'Noch nicht geöffnet'),
+          ],
+          if (canManageAdmins)
+            IconButton(
+              tooltip: isAdmin ? 'Admin-Rechte entziehen' : 'Zum Raum-Admin ernennen',
+              onPressed: onToggleAdmin,
+              icon: Icon(isAdmin ? Icons.admin_panel_settings : Icons.shield_outlined),
+            ),
+        ],
+      ),
     );
   }
 }
