@@ -182,6 +182,7 @@ class FirestoreRoomRepository {
         'currentSongId': song.id,
         'currentSongTitle': song.title,
         'currentSongArtist': song.artist,
+        'transpositionSemitones': 0,
         'selectedByUid': uid,
         'selectedByName': displayName,
         'selectedAt': now,
@@ -224,6 +225,7 @@ class FirestoreRoomRepository {
             'currentSongId': null,
             'currentSongTitle': null,
             'currentSongArtist': null,
+            'transpositionSemitones': 0,
             'selectedByUid': null,
             'selectedByName': null,
             'selectedAt': null,
@@ -325,9 +327,31 @@ class FirestoreRoomRepository {
       'currentSongId': song.id,
       'currentSongTitle': song.title,
       'currentSongArtist': song.artist,
+      'transpositionSemitones': 0,
       'selectedByUid': uid,
       'selectedByName': displayName,
       'selectedAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> setRoomTransposition({
+    required SongieRoom room,
+    required String uid,
+    required int semitones,
+  }) async {
+    if (!room.isOwner(uid)) {
+      throw StateError('Nur der Raumbesitzer kann die Tonart ändern.');
+    }
+    if (semitones < -11 || semitones > 11) {
+      throw ArgumentError.value(
+        semitones,
+        'semitones',
+        'Must be between -11 and 11.',
+      );
+    }
+    await _rooms.doc(room.id).update({
+      'transpositionSemitones': semitones,
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
